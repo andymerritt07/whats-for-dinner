@@ -7,6 +7,11 @@ Needs only Apple's Command Line Tools (already installed).
 
     ./build.sh            # builds build/What's for Dinner.app
     ./build.sh --install  # builds and copies it to /Applications
+    ./build.sh --publish  # universal build, released on GitHub; installed copies offer the update
+
+Download: https://github.com/andymerritt07/whats-for-dinner/releases/latest
+The app checks for new versions by itself and asks "Update & Relaunch"
+(also What's for Dinner > Check for Updates...).
 
 ## Layout
 - `web/` – the interface (HTML/CSS/JS). `recipes.js` holds the 100 recipes; only ever append new ones.

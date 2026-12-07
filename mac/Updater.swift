@@ -38,11 +38,13 @@ final class Updater: NSObject {
     }
     private var runningBuild: Int { Self.build(of: Bundle.main.infoDictionary) }
     private var checking = false
+    private var updating = false   // an update is downloading/installing: don't offer it again
 
     // MARK: Start
 
     /// Call from applicationDidFinishLaunching.
     func start() {
+        Self.removeLeftoverDownloads()
         let here = Bundle.main.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
         let inApplications = here == installedURL.standardizedFileURL.path
         let isDevBuild = sourceURL.map { $0.resolvingSymlinksInPath().standardizedFileURL.path == here } ?? false
@@ -95,7 +97,7 @@ final class Updater: NSObject {
 
     func check(userInitiated: Bool) {
         lastCheck = Date()
-        guard !showingAlert, !checking else { return }
+        guard !showingAlert, !checking, !updating else { return }
         let local = newestAvailable()
         guard let repo = gitHubRepo else { return offer(local, userInitiated: userInitiated) }
         checking = true
@@ -111,7 +113,7 @@ final class Updater: NSObject {
     }
 
     private func offer(_ candidate: Candidate?, userInitiated: Bool) {
-        guard !showingAlert else { return }
+        guard !showingAlert, !updating else { return }
         guard let c = candidate else {
             if userInitiated { inform("\(displayName) is up to date.", "You have version \(Self.versionText(Bundle.main.infoDictionary)).") }
             return
@@ -129,7 +131,7 @@ final class Updater: NSObject {
         a.addButton(withTitle: "Later")
         if run(a) == .alertFirstButtonReturn {
             if c.alreadyInstalled { relaunch(installedURL) }
-            else if c.remote { Task { await downloadAndInstall(c) } }
+            else if c.remote { updating = true; Task { await downloadAndInstall(c) } }
             else { install(from: c.url) }
         } else {
             declinedVersion = c.build   // don't nag again until something newer appears
@@ -158,7 +160,7 @@ final class Updater: NSObject {
     }
 
     private func downloadAndInstall(_ c: Candidate) async {
-        let work = FileManager.default.temporaryDirectory.appendingPathComponent("update-\(UUID().uuidString)")
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("\(Self.downloadPrefix)\(UUID().uuidString)")
         do {
             try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: work) }
@@ -176,7 +178,19 @@ final class Updater: NSObject {
             try Self.runTool("/usr/bin/codesign", ["--verify", "--deep", app.path])
             install(from: app)
         } catch {
+            updating = false
             inform("Couldn't update \(displayName)", error.localizedDescription)
+        }
+    }
+
+    private static let downloadPrefix = "app-update-"
+
+    /// Downloads are unpacked in the temporary folder; relaunching can leave one behind.
+    private static func removeLeftoverDownloads() {
+        let tmp = FileManager.default.temporaryDirectory
+        for u in (try? FileManager.default.contentsOfDirectory(at: tmp, includingPropertiesForKeys: nil)) ?? []
+        where u.lastPathComponent.hasPrefix(downloadPrefix) {
+            try? FileManager.default.removeItem(at: u)
         }
     }
 
@@ -234,6 +248,7 @@ final class Updater: NSObject {
             }
         } catch {
             try? FileManager.default.removeItem(at: staging)
+            updating = false
             inform("Couldn't update \(displayName)", "\(error.localizedDescription)\n\nYou can drag the new \(dest.lastPathComponent) into Applications yourself.")
             return
         }
