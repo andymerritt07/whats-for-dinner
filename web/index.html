@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What's for Dinner</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dinner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <h1>What's for Dinner</h1>
+      <p class="sub" id="sub">30 minutes or less</p>
+    </div>
+    <nav aria-label="Sections">
+      <a href="#tonight" data-v="tonight">Tonight</a>
+      <a href="#week" data-v="week">This week</a>
+      <a href="#shop" data-v="shop">Shopping</a>
+      <a href="#recipes" data-v="recipes">Recipes</a>
+      <a href="#tastes" data-v="tastes">Tastes</a>
+      <a href="#settings" data-v="settings">Settings</a>
+    </nav>
+    <p class="side-foot" id="sidefoot"></p>
+  </aside>
+
+  <main>
+    <!-- TONIGHT -->
+    <section id="view-tonight">
+      <div id="asks" class="stack"></div>
+      <div class="filters">
+        <div class="frow" id="f-protein"><span class="flabel">Main ingredient</span></div>
+        <div class="frow" id="f-tags"><span class="flabel">Kind of night</span></div>
+      </div>
+      <button class="big" id="pick" type="button">Pick dinner</button>
+      <p class="note" id="matchcount"></p>
+      <div id="tonight-card"></div>
+    </section>
+
+    <!-- WEEK -->
+    <section id="view-week" hidden>
+      <div class="head">
+        <h2>This week</h2>
+        <p class="note" id="week-range"></p>
+      </div>
+      <div id="week-banner"></div>
+      <div class="bar">
+        <button class="btn" id="reshuffle" type="button">Reshuffle the rest of the week</button>
+        <button class="btn" id="nextweek" type="button">Plan next week</button>
+      </div>
+      <div id="week-list" class="stack tight"></div>
+    </section>
+
+    <!-- SHOP -->
+    <section id="view-shop" hidden>
+      <div class="head">
+        <h2>Shopping list</h2>
+        <p class="note" id="gsum"></p>
+      </div>
+      <div class="frow" id="shop-scope"></div>
+      <div id="kpanel"></div>
+      <div class="bar">
+        <button class="btn" id="copy" type="button">Copy list</button>
+        <button class="btn" id="uncheck" type="button">Uncheck all</button>
+      </div>
+      <div class="panel">
+        <h3>Add your own</h3>
+        <form class="field" id="x-form"><input type="text" id="x-input" placeholder="Milk, paper towels, coffee…" aria-label="Add an item to the list" autocomplete="off"><button class="btn" type="submit">Add</button></form>
+        <div id="x-list"></div>
+      </div>
+      <div id="glist" class="aisles"></div>
+    </section>
+
+    <!-- RECIPES -->
+    <section id="view-recipes" hidden>
+      <div class="head"><h2>Recipes</h2><p class="note" id="allcount"></p></div>
+      <div class="field">
+        <input type="search" id="q" placeholder="Search by name or ingredient" aria-label="Search dinners">
+        <select id="sort" aria-label="Sort recipes">
+          <option value="fav">Favorites first</option>
+          <option value="new">Not tried yet</option>
+          <option value="quick">Quickest</option>
+          <option value="az">A to Z</option>
+        </select>
+      </div>
+      <div id="all-list" class="stack tight"></div>
+    </section>
+
+    <!-- TASTES -->
+    <section id="view-tastes" hidden>
+      <div class="head">
+        <h2>Tastes</h2>
+        <p class="note">Rate dinners after you eat them. The app learns which foods your family doesn't like, picks favorites more often, and stops suggesting what flopped.</p>
+      </div>
+      <div class="panel"><h3>What we've noticed</h3><div id="t-sug"></div></div>
+      <div class="cols">
+        <div class="panel"><h3>Family favorites</h3><div id="t-fav"></div></div>
+        <div class="panel"><h3>Showing less often</h3><div id="t-less"></div></div>
+      </div>
+      <div class="panel">
+        <h3>Foods we avoid</h3>
+        <p class="note">Dinners that need these stop showing up. Optional toppings get a warning instead.</p>
+        <form class="field" id="a-form"><input type="text" id="a-input" placeholder="Type a food, like mushrooms" aria-label="Food to avoid" autocomplete="off"><button class="btn" type="submit">Add</button></form>
+        <div class="frow" id="a-words"></div>
+      </div>
+      <div class="panel">
+        <h3>Diet and allergies</h3>
+        <div class="frow" id="a-presets"></div>
+        <p class="note">These read each recipe's ingredient list. Packaged foods differ by brand, so read the label when it's an allergy.</p>
+      </div>
+      <div class="panel"><h3>Dinners we turned off</h3><div id="a-hidden"></div></div>
+      <div class="panel"><h3>Recent ratings</h3><div id="t-hist"></div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" hidden>
+      <div class="head"><h2>Settings</h2></div>
+      <div class="panel">
+        <h3>Who's eating</h3>
+        <p class="note">Add everyone at the table so each person can rate dinners. The app notices when one person keeps passing on the same food.</p>
+        <form class="field" id="p-form"><input type="text" id="p-input" placeholder="A name" aria-label="Family member's name" autocomplete="off"><button class="btn" type="submit">Add</button></form>
+        <div class="frow" id="p-list"></div>
+      </div>
+      <div class="panel" id="lanset"></div>
+      <div class="panel" id="kset"></div>
+      <div class="panel">
+        <h3>Backup</h3>
+        <p class="note" id="backup-note"></p>
+        <div class="bar">
+          <button class="btn" id="export" type="button">Export backup</button>
+          <button class="btn" id="import" type="button">Import backup</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="rate" aria-labelledby="rate-title"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="recipes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

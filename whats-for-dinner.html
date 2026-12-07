@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's for Dinner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Mono:wght@400;500&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a diner guest check. Green-ruled paper, red check number, one loud mustard button. */
+:root{
+  --paper:#e6eee0; --card:#f8fbf4; --ink:#17301f; --muted:#526b58; --line:#b6cab4;
+  --stamp:#c2311e; --mark:#f4c430; --on-mark:#17301f;
+  --display:"Bowlby One","Arial Black",Impact,sans-serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"DM Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0e1812; --card:#16241a; --ink:#e2eede; --muted:#93ab97; --line:#2d4334;
+    --stamp:#ff7c68; --mark:#f4c430; --on-mark:#17301f; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0e1812; --card:#16241a; --ink:#e2eede; --muted:#93ab97; --line:#2d4334;
+  --stamp:#ff7c68; --mark:#f4c430; --on-mark:#17301f; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--body)}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 64px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-direction:column;gap:4px}
+h1{font:400 clamp(30px,9vw,44px)/1 var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
+.sub{font:400 12px/1.4 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--paper);padding:8px 0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.warn{border:1.5px solid var(--stamp);border-radius:4px;padding:8px 10px;font-size:14px}
+.warn b{color:var(--stamp)}
+.field{display:flex;gap:8px}
+input[type=text],input[type=search]{flex:1;min-width:0;font:400 16px/1.2 var(--body);padding:11px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.panel h3{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;margin:0;color:var(--stamp)}
+.hid{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.hid:last-child{border-bottom:0}
+.quiet{font:600 14px/1 var(--body);padding:10px 14px;border:1.5px solid var(--line);border-radius:6px;background:transparent;color:var(--muted)}
+nav a{font:600 13px/1 var(--body);text-align:center;padding:11px 2px;border:1.5px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none;background:var(--card)}
+nav a[aria-current="page"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+section[hidden]{display:none}
+section{display:flex;flex-direction:column;gap:14px}
+h2{font:400 22px/1.15 var(--display);margin:0;text-wrap:balance}
+p{margin:0}
+.note{color:var(--muted);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+.filters{display:flex;flex-direction:column;gap:8px}
+.frow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.flabel{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);width:100%}
+.chip{font:600 14px/1 var(--body);padding:9px 12px;border:1.5px solid var(--line);border-radius:999px;background:transparent}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.big{font:400 20px/1 var(--display);letter-spacing:.02em;padding:18px;border:2px solid var(--ink);border-radius:8px;background:var(--mark);color:var(--on-mark);box-shadow:0 4px 0 var(--ink);width:100%}
+.big:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn{font:600 14px/1 var(--body);padding:10px 14px;border:1.5px solid var(--ink);border-radius:6px;background:var(--card)}
+.check{background:var(--card);border:1.5px solid var(--line);border-top:3px dashed var(--line);border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.meta{display:flex;justify-content:space-between;gap:8px;font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.no{color:var(--stamp)}
+.check h3{font:400 clamp(22px,6.5vw,28px)/1.1 var(--display);margin:0;text-wrap:balance}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:5px 7px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+h4{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:4px 0 0}
+ul.ing{list-style:none;margin:0;padding:0}
+ul.ing li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:10px}
+ul.ing li b{font:500 14px/1.6 var(--mono);min-width:76px;font-variant-numeric:tabular-nums}
+ol.steps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+ol.steps li::marker{font-family:var(--mono);color:var(--stamp)}
+.tip{border-left:4px solid var(--mark);padding:6px 0 6px 12px;font-size:15px}
+.tip b{font:500 11px/1 var(--mono);text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:4px;color:var(--muted)}
+.cup{font-size:14px;color:var(--muted)}
+.actions{display:flex;flex-direction:column;gap:10px;border-top:1px dashed var(--line);padding-top:12px}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.days button{font:500 12px/1 var(--mono);padding:11px 0;border:1.5px solid var(--line);border-radius:5px;background:transparent;text-transform:uppercase}
+.days button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.day{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}
+details{background:var(--card);border:1.5px solid var(--line);border-radius:4px;min-width:0}
+summary{list-style:none;cursor:pointer;padding:12px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+.dow{font:500 12px/1.4 var(--mono);text-transform:uppercase;color:var(--stamp);letter-spacing:.06em}
+.nm{font-weight:700;line-height:1.3}
+.min{font:400 12px/1.4 var(--mono);color:var(--muted);white-space:nowrap}
+details .in{padding:0 12px 14px;display:flex;flex-direction:column;gap:12px;border-top:1px dashed var(--line);padding-top:12px}
+.day .btn{padding:14px 12px}
+.aisle{background:var(--card);border:1.5px solid var(--line);border-radius:4px;padding:12px 14px}
+.aisle h3{font:500 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.1em;margin:0 0 6px;color:var(--stamp)}
+.aisle label{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.aisle label:last-child{border-bottom:0}
+.aisle input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink);flex:none}
+.aisle input:checked+span{text-decoration:line-through;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font:600 14px/1.3 var(--body);padding:10px 16px;border-radius:6px;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}.big:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>What's for Dinner</h1>
+    <p class="sub">Table for 3 · 30 minutes or less · picky-eater tested</p>
+  </header>
+
+  <nav aria-label="Sections">
+    <a href="#tonight" data-v="tonight">Tonight</a>
+    <a href="#week" data-v="week">Week</a>
+    <a href="#groceries" data-v="groceries">Shop</a>
+    <a href="#recipes" data-v="recipes">All</a>
+    <a href="#avoid" data-v="avoid">Avoid</a>
+  </nav>
+
+  <main>
+    <section id="view-tonight">
+      <div class="filters">
+        <div class="frow" id="f-protein"><span class="flabel">Main ingredient</span></div>
+        <div class="frow" id="f-tags"><span class="flabel">Kind of night</span></div>
+      </div>
+      <button class="big" id="pick" type="button">Pick dinner</button>
+      <p class="note" id="matchcount"></p>
+      <div id="tonight-card"></div>
+    </section>
+
+    <section id="view-week" hidden>
+      <h2>This week's dinners</h2>
+      <p class="note">Tap a night to see the recipe. Swap any night you don't like. The grocery list updates itself.</p>
+      <div class="bar">
+        <button class="btn" id="reshuffle" type="button">Plan a new week</button>
+      </div>
+      <div id="week-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+
+    <section id="view-groceries" hidden>
+      <h2>Grocery list</h2>
+      <p class="note" id="gsum"></p>
+      <div class="bar">
+        <button class="btn" id="copy" type="button">Copy list</button>
+        <button class="btn" id="uncheck" type="button">Uncheck all</button>
+      </div>
+      <div id="glist" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+
+    <section id="view-recipes" hidden>
+      <h2>All dinners</h2>
+      <div class="field"><input type="search" id="q" placeholder="Search by name or ingredient" aria-label="Search dinners"></div>
+      <p class="note" id="allcount"></p>
+      <div id="all-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+
+    <section id="view-avoid" hidden>
+      <h2>Foods to avoid</h2>
+      <p class="note" id="a-count"></p>
+      <div class="panel">
+        <h3>Diet and allergies</h3>
+        <div class="frow" id="a-presets"></div>
+      </div>
+      <div class="panel">
+        <h3>Specific foods</h3>
+        <p class="note">Add anything your family won't eat, like mushrooms or onions. Dinners that need it stop showing up.</p>
+        <form class="field" id="a-form"><input type="text" id="a-input" placeholder="Type a food" aria-label="Food to avoid" autocomplete="off"><button class="btn" type="submit">Add</button></form>
+        <div class="frow" id="a-words"></div>
+      </div>
+      <div class="panel">
+        <h3>Dinners you turned off</h3>
+        <div id="a-hidden"></div>
+      </div>
+      <p class="note">These filters read each recipe's ingredient list. Packaged foods differ by brand, so read the label when it's for an allergy.</p>
+      <button class="btn" id="install" type="button" hidden>Install as a desktop app</button>
+    </section>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const TAGS={k:"Kid favorite",o:"One pan",b:"Build your own",h:"Handheld",q:"20 min or less"};
+const PROTEINS=["Chicken","Turkey","Beef","Pork","Seafood","Meatless","Breakfast"];
+const MEAT={
+  pork:/pork|bacon|\bham\b|sausage|kielbasa|pepperoni|hot dogs|meatballs|baked beans/,
+  beef:/beef|steak|meatballs|hot dogs/,
+  poultry:/chicken|turkey/,
+  fish:/tilapia|salmon|\bcod\b|tuna|fish|worcestershire|caesar/,
+  shellfish:/shrimp|crab/
+};
+const RULES={
+  veg:{label:"Vegetarian",re:Object.values(MEAT)},
+  pork:{label:"No pork",re:[MEAT.pork]},
+  beef:{label:"No beef",re:[MEAT.beef]},
+  fish:{label:"No fish",re:[MEAT.fish]},
+  shellfish:{label:"No shellfish",re:[MEAT.shellfish]},
+  dairy:{label:"Dairy-free",re:[/cheese|cheddar|mozzarella|parmesan|provolone|feta|\bmilk\b|\bbutter\b|cream|alfredo|yogurt|tzatziki|ranch|tortellini|ravioli|pierogi|pesto|garlic bread|hawaiian|biscuits|crescent|caesar|pancake mix|waffles|meatballs|instant mashed|naan|brioche/]},
+  gluten:{label:"Gluten-free",re:[/bread|panko|\bbuns?\b|\brolls?\b|flour|naan|pita|spaghetti|macaroni|fettuccine|noodles|penne|rotini|orzo|pasta|tortellini|ravioli|gnocchi|pancake|waffles|muffins|soy sauce|teriyaki|pierogi|meatballs|fish sticks|biscuits|crescent|caesar|condensed|cream of|brioche|veggie burger/]},
+  egg:{label:"Egg-free",re:[/\beggs?\b|mayonnaise|tartar|tortellini|ravioli|pancake mix|waffles|meatballs|caesar|hawaiian|brioche/]},
+  nuts:{label:"Nut-free",re:[/peanut|almond|pecan|walnut|cashew|pesto/]},
+  soy:{label:"Soy-free",re:[/soy sauce|teriyaki|tofu|edamame|veggie burger/]}
+};
+const AISLES={P:"Produce",M:"Meat and seafood",D:"Dairy and eggs",B:"Bread",G:"Pantry",F:"Frozen",S:"Check the cupboard"};
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const DAYFULL=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+
+const R=[
+{n:"Crispy Chicken Tenders with Honey Mustard",t:25,p:"Chicken",g:"ko",
+ i:[[1.25,"lb","chicken tenderloins","M"],[1,"cup","panko breadcrumbs","G"],[.25,"cup","grated parmesan","D"],[1,"","eggs","D"],[12,"oz","green beans","P"],[0,"","honey","G"],[0,"","yellow mustard","G"]],
+ st:"olive oil, salt and pepper, garlic powder",
+ s:["Heat the oven to 425°F and line a sheet pan.","Beat the egg in one bowl. In another, mix panko, parmesan, ½ tsp garlic powder and a pinch of salt.","Dip each tender in egg, then crumbs. Set on one half of the pan and drizzle with oil. Toss green beans with oil and salt on the other half.","Bake 15 to 18 minutes, flipping the tenders once, until golden and 165°F inside.","Stir equal parts honey and mustard for dipping."],
+ tip:"Ketchup or ranch works as well as honey mustard. Leave a few green beans plain."},
+{n:"Ground Beef Tacos",t:20,p:"Beef",g:"kbh",
+ i:[[1,"lb","ground beef","M"],[1,"pkg","taco seasoning","G"],[8,"","taco shells","G"],[1,"cup","shredded cheddar","D"],[1,"","romaine hearts","P"],[1,"","tomatoes","P"],[0,"","sour cream","D"],[0,"","salsa","G"]],
+ st:"",
+ s:["Brown the beef in a skillet over medium-high heat, 6 to 8 minutes. Drain the fat.","Stir in the seasoning and ⅔ cup water. Simmer 3 to 4 minutes until thick.","Warm the shells the way the box says.","Put the toppings in bowls and let everyone build their own."],
+ tip:"Meat and cheese alone is a perfectly good taco. Toppings stay in their own bowls."},
+{n:"One-Pot Cheesy Beef Pasta",t:25,p:"Beef",g:"ko",
+ i:[[1,"lb","ground beef","M"],[8,"oz","elbow macaroni","G"],[2,"cup","beef broth","G"],[1,"cup","milk","D"],[1,"can","tomato sauce (8 oz)","G"],[1.5,"cup","shredded cheddar","D"]],
+ st:"garlic powder, paprika, salt and pepper",
+ s:["Brown the beef in a deep skillet or pot. Drain the fat.","Add broth, milk, tomato sauce, 1 tsp garlic powder, 1 tsp paprika and the dry macaroni.","Bring to a boil, then cover and simmer 10 to 12 minutes, stirring a few times, until the pasta is tender.","Take it off the heat and stir in the cheddar until melted. Let it sit 3 minutes to thicken."],
+ tip:"It tastes like the boxed kind, which is the point. Nothing visible to pick out."},
+{n:"Sheet-Pan Sausage, Potatoes and Broccoli",t:30,p:"Pork",g:"o",
+ i:[[12,"oz","smoked sausage (kielbasa)","M"],[1,"lb","baby potatoes","P"],[1,"","broccoli crowns","P"]],
+ st:"olive oil, salt and pepper, garlic powder",
+ s:["Heat the oven to 425°F.","Halve the potatoes, toss with oil, salt and garlic powder, and roast 10 minutes.","Add sliced sausage and broccoli florets tossed in a little oil.","Roast 15 minutes more, until the potatoes are tender and the edges are browned."],
+ tip:"Keep each food in its own zone on the pan so nothing touches."},
+{n:"Chicken Quesadillas",t:20,p:"Chicken",g:"kh",
+ i:[[.5,"","rotisserie chicken","M"],[4,"","large flour tortillas","B"],[2,"cup","shredded cheddar","D"],[0,"","salsa","G"],[0,"","sour cream","D"]],
+ st:"butter",
+ s:["Shred about 2 cups of chicken.","Scatter cheese and chicken over half of each tortilla and fold it shut.","Cook in a lightly buttered skillet over medium heat, 2 to 3 minutes a side, until crisp and melted.","Rest a minute, then cut into wedges."],
+ tip:"Make one cheese-only. Salsa and sour cream go on the side for dipping."},
+{n:"Spaghetti with Quick Meat Sauce",t:25,p:"Beef",g:"k",
+ i:[[12,"oz","spaghetti","G"],[1,"lb","ground beef","M"],[1,"jar","marinara sauce (24 oz)","G"],[.25,"cup","grated parmesan","D"],[1,"","frozen garlic bread loaves","F"]],
+ st:"salt",
+ s:["Boil a big pot of salted water and cook the spaghetti as the box says.","Meanwhile, brown the beef in a skillet and drain the fat.","Pour in the marinara and simmer 10 minutes.","Bake the garlic bread as directed. Serve the sauce over the noodles."],
+ tip:"Pull some noodles aside before saucing and toss them with butter."},
+{n:"Teriyaki Chicken Rice Bowls",t:25,p:"Chicken",g:"b",
+ i:[[1,"lb","chicken breast","M"],[1,"cup","white rice","G"],[1,"","broccoli crowns","P"],[2,"","carrots","P"],[0,"","teriyaki sauce","G"]],
+ st:"olive oil",
+ s:["Start the rice.","Cut the chicken into bite-size pieces. Cook in an oiled skillet over medium-high heat, 6 to 8 minutes, until browned and cooked through.","Add ⅓ cup teriyaki sauce and simmer 2 minutes until glossy.","Steam or microwave the broccoli and sliced carrots 3 to 4 minutes. Serve everything over rice."],
+ tip:"Scoop out plain chicken before the sauce goes in, and serve rice, chicken and vegetables in separate piles."},
+{n:"Pancakes, Bacon and Scrambled Eggs",t:25,p:"Breakfast",g:"k",
+ i:[[2,"cup","pancake mix","G"],[8,"oz","bacon","M"],[6,"","eggs","D"],[6,"oz","blueberries or strawberries","P"],[0,"","maple syrup","G"]],
+ st:"butter, salt",
+ s:["Lay the bacon on a foil-lined sheet pan and bake at 400°F for 15 to 18 minutes.","Mix the batter as the box says. Cook ¼-cup rounds on a buttered griddle over medium heat, flipping when the bubbles pop, about 2 minutes a side.","Scramble the eggs in butter over medium-low heat, stirring gently, 2 to 3 minutes.","Serve with syrup and fruit."],
+ tip:"Breakfast for dinner rarely gets a complaint. Fruit goes on the side, not in the batter."},
+{n:"Smash Burgers and Oven Fries",t:30,p:"Beef",g:"kh",
+ i:[[1,"lb","ground beef","M"],[4,"","hamburger buns","B"],[4,"slice","American cheese","D"],[1,"bag","frozen french fries","F"],[0,"","ketchup","G"],[0,"","pickles","G"]],
+ st:"salt and pepper",
+ s:["Start the fries in the oven as the bag says.","Divide the beef into 4 loose balls.","Get a heavy skillet very hot. Add the balls and smash each one flat with a spatula. Season with salt and pepper.","Cook 2 minutes until the edges are crisp, flip, add cheese, and cook 1 minute more.","Toast the buns in the pan and assemble."],
+ tip:"Plain burger, cheese and bun is the default. Everything else is optional at the table."},
+{n:"Butter Noodles with Parmesan Chicken Bites",t:20,p:"Chicken",g:"k",
+ i:[[8,"oz","egg noodles","G"],[1,"lb","chicken breast","M"],[.5,"cup","grated parmesan","D"],[1,"cup","frozen peas","F"]],
+ st:"butter, olive oil, garlic powder, salt and pepper",
+ s:["Boil the noodles as the bag says. Drain.","Cube the chicken and season with salt, pepper and garlic powder. Cook in oil over medium-high heat, 6 to 7 minutes, until golden and cooked through.","Toss the noodles with 3 tbsp butter and half the parmesan.","Microwave the peas. Top the noodles with chicken and the rest of the parmesan."],
+ tip:"Peas stay in their own bowl. The noodles are the safe food here."},
+{n:"Pan-Seared Pork Chops with Corn and Applesauce",t:20,p:"Pork",g:"",
+ i:[[3,"","boneless pork chops","M"],[2,"cup","frozen corn","F"],[6,"","dinner rolls","B"],[0,"","applesauce","G"]],
+ st:"olive oil, butter, garlic powder, salt and pepper",
+ s:["Pat the chops dry and season with salt, pepper and garlic powder.","Sear in oil over medium-high heat, 4 to 5 minutes a side, to 145°F inside. Rest 5 minutes.","Heat the corn with a little butter. Warm the rolls.","Serve with applesauce."],
+ tip:"Slice the kid's chop thin. Dipping pork in applesauce wins over a lot of skeptics."},
+{n:"Parmesan-Crusted Tilapia with Rice",t:25,p:"Seafood",g:"o",
+ i:[[3,"","tilapia fillets","M"],[.5,"cup","panko breadcrumbs","G"],[.25,"cup","grated parmesan","D"],[1,"cup","white rice","G"],[12,"oz","green beans","P"],[1,"","lemons","P"]],
+ st:"butter, salt and pepper",
+ s:["Heat the oven to 425°F and start the rice.","Set the fish on a lined pan and brush with melted butter. Mix panko and parmesan, then press it on top.","Bake 10 to 12 minutes, until the fish flakes and the topping is golden.","Steam or sauté the green beans about 5 minutes. Put lemon on the table."],
+ tip:"Mild fish with a crunchy top eats a lot like a fish stick. Ketchup is allowed."},
+{n:"Honey Garlic Shrimp and Rice",t:20,p:"Seafood",g:"",
+ i:[[1,"lb","peeled raw shrimp","M"],[1,"cup","white rice","G"],[3,"","garlic cloves","P"],[1,"","broccoli crowns","P"],[0,"","honey","G"],[0,"","soy sauce","G"]],
+ st:"butter",
+ s:["Start the rice and steam the broccoli.","Whisk 3 tbsp honey, 2 tbsp soy sauce and the minced garlic.","Melt butter in a skillet over medium-high heat. Cook the shrimp 1 to 2 minutes a side, until pink.","Pour in the sauce and simmer 1 minute. Serve over rice."],
+ tip:"Shrimp is a stretch for some kids. The sauce is sweet, and plain buttered rice is the fallback."},
+{n:"Naan Pizzas",t:15,p:"Meatless",g:"kbh",
+ i:[[3,"","naan breads","B"],[1,"jar","pizza sauce","G"],[2,"cup","shredded mozzarella","D"],[3,"oz","pepperoni (optional)","M"]],
+ st:"",
+ s:["Heat the oven to 425°F.","Set the naan on a sheet pan. Spread with sauce, then mozzarella, then whatever toppings each person wants.","Bake 8 to 10 minutes, until the cheese bubbles and the edges crisp.","Cool 2 minutes and slice."],
+ tip:"Everyone tops their own, so there's nothing to argue about."},
+{n:"Grilled Cheese and Tomato Soup",t:20,p:"Meatless",g:"kh",
+ i:[[6,"slice","sandwich bread","B"],[6,"slice","American cheese","D"],[2,"can","condensed tomato soup","G"],[1,"cup","milk","D"],[2,"","apples","P"]],
+ st:"butter",
+ s:["Warm the soup with a can of milk or water over medium heat, stirring.","Butter one side of each bread slice. Sandwich 2 slices of cheese between, butter side out.","Cook in a skillet over medium-low heat, 3 to 4 minutes a side, until deep golden and melted.","Cut into strips for dipping. Slice the apples for the side."],
+ tip:"The soup is optional. Sandwich strips and apple slices are a full plate for a kid."},
+{n:"Chicken Fried Rice",t:25,p:"Chicken",g:"o",
+ i:[[.75,"lb","chicken breast","M"],[1.5,"cup","white rice","G"],[2,"","eggs","D"],[1.5,"cup","frozen peas and carrots","F"],[2,"","garlic cloves","P"],[0,"","soy sauce","G"]],
+ st:"olive oil, butter",
+ s:["Cook the rice. Cold leftover rice is best, and microwave pouches work too.","Dice the chicken and cook in oil over high heat, 5 to 6 minutes. Push it to one side.","Scramble the eggs in the empty side of the pan.","Add peas and carrots and minced garlic. Cook 2 minutes.","Add the rice, 3 tbsp soy sauce and 1 tbsp butter. Stir-fry 3 minutes until hot and a little crisp."],
+ tip:"Go light on the soy sauce in the pan and let people add more at the table."},
+{n:"Sloppy Joes and Tater Tots",t:20,p:"Beef",g:"kh",
+ i:[[1,"lb","ground beef","M"],[4,"","hamburger buns","B"],[1,"can","tomato sauce (8 oz)","G"],[1,"bag","frozen tater tots","F"],[0,"","ketchup","G"],[0,"","yellow mustard","G"],[0,"","brown sugar","G"],[0,"","Worcestershire sauce","G"]],
+ st:"",
+ s:["Start the tots in the oven as the bag says.","Brown the beef and drain the fat.","Stir in the tomato sauce, ¼ cup ketchup, and 1 tbsp each mustard, brown sugar and Worcestershire.","Simmer 8 to 10 minutes until thick. Spoon onto toasted buns."],
+ tip:"No onions or peppers in this version, so the sauce is smooth."},
+{n:"Chicken Alfredo",t:25,p:"Chicken",g:"k",
+ i:[[8,"oz","fettuccine","G"],[1,"lb","chicken breast","M"],[1,"jar","alfredo sauce (15 oz)","G"],[1,"cup","frozen peas","F"],[.25,"cup","grated parmesan","D"]],
+ st:"olive oil, salt and pepper",
+ s:["Boil the fettuccine. Save ½ cup of the pasta water, then drain.","Slice the chicken thin, season, and cook in oil 5 to 6 minutes.","Add the sauce to the chicken pan and warm it through.","Toss with the pasta, loosening with pasta water. Finish with parmesan. Microwave the peas for the side."],
+ tip:"White sauce on noodles is an easy sell. Peas stay separate."},
+{n:"Meatball Subs",t:20,p:"Beef",g:"kh",
+ i:[[1,"bag","frozen meatballs","F"],[1,"jar","marinara sauce (24 oz)","G"],[3,"","sub rolls","B"],[1,"cup","shredded mozzarella","D"],[8,"oz","baby carrots","P"]],
+ st:"",
+ s:["Simmer the meatballs in the marinara, covered, over medium-low heat for 12 to 15 minutes, until hot through.","Split the rolls and toast under the broiler for 1 minute.","Fill with meatballs, top with mozzarella, and broil 1 to 2 minutes until melted. Watch it closely.","Serve with carrots."],
+ tip:"Meatballs on a plate with a roll on the side works for anyone who doesn't like it assembled."},
+{n:"BBQ Chicken Sliders",t:15,p:"Chicken",g:"kh",
+ i:[[.5,"","rotisserie chicken","M"],[6,"","slider buns","B"],[2,"cup","frozen corn","F"],[0,"","BBQ sauce","G"]],
+ st:"butter",
+ s:["Shred about 2 cups of chicken.","Warm it in a saucepan with ½ cup BBQ sauce, 4 to 5 minutes.","Heat the corn with a little butter.","Pile the chicken onto the buns."],
+ tip:"Set aside plain shredded chicken before the sauce goes in."},
+{n:"Bean and Cheese Burritos",t:20,p:"Meatless",g:"kh",
+ i:[[1,"can","refried beans","G"],[.75,"cup","white rice","G"],[4,"","large flour tortillas","B"],[1.5,"cup","shredded cheddar","D"],[0,"","salsa","G"],[0,"","sour cream","D"]],
+ st:"",
+ s:["Cook the rice and warm the beans in a saucepan.","Spoon beans, rice and cheese down the center of each tortilla. Fold in the sides and roll.","Crisp seam-side down in a dry skillet, 2 minutes a side.","Serve with salsa and sour cream."],
+ tip:"Beans and cheese only is fine. The crisped outside is what makes it."},
+{n:"Sheet-Pan Chicken Fajitas",t:30,p:"Chicken",g:"ob",
+ i:[[1,"lb","chicken breast","M"],[2,"","bell peppers","P"],[1,"","yellow onions","P"],[1,"pkg","fajita seasoning","G"],[8,"","small flour tortillas","B"],[1,"cup","shredded cheddar","D"],[0,"","sour cream","D"]],
+ st:"olive oil",
+ s:["Heat the oven to 425°F. Slice the chicken, peppers and onion into strips.","On one side of a sheet pan, toss the chicken with oil and most of the seasoning. On the other, toss the vegetables with oil and the rest.","Roast 18 to 20 minutes, stirring once.","Wrap the tortillas in foil and warm them in the oven for the last 5 minutes."],
+ tip:"Chicken and vegetables cook on separate halves, so a chicken-and-cheese fajita is easy."},
+{n:"Cheese Tortellini with Marinara",t:15,p:"Meatless",g:"k",
+ i:[[20,"oz","refrigerated cheese tortellini","D"],[.5,"jar","marinara sauce (24 oz)","G"],[.25,"cup","grated parmesan","D"],[1,"bag","Caesar salad kit","P"]],
+ st:"butter",
+ s:["Boil the tortellini as the package says, about 3 to 5 minutes. They float when done.","Warm the marinara in a small pot.","Drain the tortellini and toss with sauce, or with butter.","Toss the salad kit and serve alongside."],
+ tip:"Butter and parmesan instead of red sauce is a one-second swap."},
+{n:"Sausage and Egg Breakfast Burritos",t:25,p:"Breakfast",g:"h",
+ i:[[8,"oz","breakfast sausage","M"],[6,"","eggs","D"],[4,"","large flour tortillas","B"],[1,"cup","shredded cheddar","D"],[2,"cup","frozen hash browns","F"],[0,"","salsa","G"]],
+ st:"olive oil",
+ s:["Crisp the hash browns in an oiled skillet, about 8 minutes. Set aside.","Brown the sausage, breaking it up, 5 to 6 minutes.","Lower the heat, pour in the beaten eggs, and stir until just set.","Fill the tortillas with eggs, hash browns and cheese, then roll."],
+ tip:"Works deconstructed too: eggs, hash browns and a tortilla on the side."},
+{n:"Stovetop Mac and Cheese with Broccoli",t:25,p:"Meatless",g:"ko",
+ i:[[8,"oz","elbow macaroni","G"],[2,"cup","shredded cheddar","D"],[1.5,"cup","milk","D"],[1,"","broccoli crowns","P"]],
+ st:"butter, flour, salt",
+ s:["Boil the macaroni, adding broccoli florets for the last 3 minutes. Drain.","In the same pot, melt 2 tbsp butter and whisk in 2 tbsp flour for 1 minute.","Whisk in the milk and simmer 3 to 4 minutes until thickened.","Off the heat, stir in the cheddar a handful at a time. Season with salt and fold in the pasta."],
+ tip:"Fish the broccoli out before saucing if it needs to stay on the side."},
+{n:"Lemon Butter Salmon with Green Beans",t:25,p:"Seafood",g:"",
+ i:[[3,"","salmon fillets","M"],[1,"cup","white rice","G"],[12,"oz","green beans","P"],[1,"","lemons","P"]],
+ st:"olive oil, butter, garlic powder, salt and pepper",
+ s:["Start the rice. Season the salmon with salt, pepper and garlic powder.","Sear skin-side down in oil over medium-high heat for 4 minutes. Flip and cook 3 minutes more.","Add 2 tbsp butter and a squeeze of lemon, and spoon it over the fish.","Steam or sauté the green beans about 5 minutes."],
+ tip:"Salmon is a bigger ask. A brush of honey or teriyaki on the kid's piece helps."},
+{n:"Kielbasa and Pierogi Skillet",t:20,p:"Pork",g:"o",
+ i:[[12,"oz","smoked sausage (kielbasa)","M"],[1,"box","frozen potato and cheese pierogies","F"],[1,"cup","frozen peas","F"],[0,"","sour cream","D"]],
+ st:"butter",
+ s:["Boil the pierogies about 3 minutes, until they float. Drain.","Brown the sliced kielbasa in a skillet, 4 to 5 minutes. Take it out.","Melt 2 tbsp butter and pan-fry the pierogies 2 to 3 minutes a side, until golden.","Return the sausage to the pan. Microwave the peas for the side."],
+ tip:"Pierogies are mashed potato in pasta. Most picky eaters come around fast."},
+{n:"Quick Chicken Noodle Soup",t:25,p:"Chicken",g:"o",
+ i:[[.5,"","rotisserie chicken","M"],[6,"cup","chicken broth","G"],[6,"oz","egg noodles","G"],[2,"","carrots","P"],[2,"","celery stalks","P"],[.5,"","yellow onions","P"],[6,"","dinner rolls","B"]],
+ st:"butter, salt and pepper",
+ s:["Soften the diced carrot, celery and onion in butter for 5 minutes.","Add the broth and bring to a boil.","Add the noodles and cook 6 to 8 minutes.","Stir in the shredded chicken for 2 minutes to warm. Season and serve with rolls."],
+ tip:"Dice the vegetables small, or ladle a bowl of broth and noodles only."},
+{n:"French Toast and Sausage Links",t:20,p:"Breakfast",g:"k",
+ i:[[6,"slice","thick-sliced bread (Texas toast or brioche)","B"],[3,"","eggs","D"],[.75,"cup","milk","D"],[8,"oz","breakfast sausage links","M"],[6,"oz","blueberries or strawberries","P"],[0,"","maple syrup","G"]],
+ st:"butter, cinnamon, vanilla",
+ s:["Cook the sausage links in a skillet, 8 to 10 minutes.","Whisk the eggs, milk, 1 tsp cinnamon and a splash of vanilla.","Dip each bread slice about 5 seconds a side.","Cook in butter over medium heat, 2 to 3 minutes a side, until golden. Serve with syrup and fruit."],
+ tip:"Cut into sticks for dipping in syrup."},
+{n:"Beef and Broccoli",t:25,p:"Beef",g:"o",
+ i:[[1,"lb","flank or sirloin steak","M"],[2,"","broccoli crowns","P"],[1,"cup","white rice","G"],[3,"","garlic cloves","P"],[0,"","soy sauce","G"],[0,"","brown sugar","G"],[0,"","cornstarch","G"]],
+ st:"olive oil",
+ s:["Start the rice. Slice the beef thin, across the grain.","Whisk ¼ cup soy sauce, 2 tbsp brown sugar, 1 tbsp cornstarch, ½ cup water and the minced garlic.","Sear the beef in hot oil 2 to 3 minutes. Take it out.","Add the broccoli and a splash of water, cover, and steam 3 minutes.","Return the beef, add the sauce, and simmer 1 to 2 minutes until thick. Serve over rice."],
+ tip:"The sauce is sweet and mild. Serve beef, broccoli and rice in separate piles if that helps."},
+{n:"Baked Ham and Cheese Sliders",t:25,p:"Pork",g:"kh",
+ i:[[1,"pkg","Hawaiian sweet rolls (12)","B"],[8,"oz","sliced deli ham","M"],[6,"slice","Swiss or cheddar cheese","D"],[8,"oz","baby carrots","P"],[0,"","yellow mustard","G"]],
+ st:"butter",
+ s:["Heat the oven to 350°F. Slice the whole slab of rolls in half horizontally.","Set the bottom half in a baking dish. Layer on the ham and cheese, then the tops.","Brush with 2 tbsp melted butter mixed with 1 tsp mustard.","Cover with foil and bake 12 minutes. Uncover and bake 3 to 5 minutes more, until golden. Serve with carrots."],
+ tip:"Skip the mustard in the butter if it's a dealbreaker."},
+{n:"Loaded Baked Potato Bar",t:25,p:"Pork",g:"b",
+ i:[[3,"","russet potatoes","P"],[4,"oz","bacon","M"],[1,"cup","shredded cheddar","D"],[1,"","broccoli crowns","P"],[0,"","sour cream","D"]],
+ st:"butter, salt",
+ s:["Prick the potatoes with a fork. Microwave 5 minutes, flip, then 4 to 6 minutes more, until soft.","Chop the bacon and crisp it in a skillet, 6 to 8 minutes.","Steam the broccoli.","Split and fluff the potatoes. Set out the toppings and let everyone load their own."],
+ tip:"Butter and cheese only is a fine potato. Toppings stay in bowls."},
+/* ---- chicken ---- */
+{n:"Skillet Chicken Parmesan",t:30,p:"Chicken",g:"k",
+ i:[[1,"lb","chicken breast","M"],[1,"cup","panko breadcrumbs","G"],[1,"","eggs","D"],[.5,"jar","marinara sauce (24 oz)","G"],[1,"cup","shredded mozzarella","D"],[8,"oz","spaghetti","G"]],
+ st:"olive oil, salt and pepper",
+ s:["Boil the spaghetti. Slice the chicken into thin cutlets and season.","Dip the cutlets in beaten egg, then panko. Fry in oil over medium heat, 3 to 4 minutes a side, until golden and cooked through.","Spoon marinara over each cutlet, top with mozzarella, cover, and cook 2 minutes until melted.","Serve with the spaghetti and extra sauce."],
+ tip:"Leave one cutlet plain and crispy. It's a big chicken nugget."},
+{n:"Honey Garlic Chicken Thighs",t:25,p:"Chicken",g:"o",
+ i:[[1.25,"lb","boneless chicken thighs","M"],[1,"cup","white rice","G"],[3,"","garlic cloves","P"],[12,"oz","green beans","P"],[0,"","honey","G"],[0,"","soy sauce","G"]],
+ st:"olive oil, salt and pepper",
+ s:["Start the rice. Season the thighs and sear in oil over medium-high heat, 5 minutes a side.","Whisk 3 tbsp honey, 2 tbsp soy sauce and the minced garlic. Pour over the chicken and simmer 3 to 4 minutes until sticky.","Steam the green beans. Serve everything over rice."],
+ tip:"The glaze is sweet. Slice the chicken so it looks less like a big piece of meat."},
+{n:"Chicken Caesar Wraps",t:10,p:"Chicken",g:"h",
+ i:[[.5,"","rotisserie chicken","M"],[1,"bag","Caesar salad kit","P"],[4,"","large flour tortillas","B"],[.25,"cup","grated parmesan","D"]],
+ st:"",
+ s:["Shred or chop about 2 cups of chicken.","Toss the salad kit with its dressing, then mix in the chicken and parmesan.","Spoon down the center of each tortilla, fold in the sides, and roll."],
+ tip:"A chicken-and-cheese wrap with no lettuce is an easy second version."},
+{n:"Ranch Chicken and Potatoes",t:30,p:"Chicken",g:"o",
+ i:[[1,"lb","chicken breast","M"],[1,"lb","baby potatoes","P"],[1,"pkg","ranch seasoning","G"],[12,"oz","green beans","P"]],
+ st:"olive oil",
+ s:["Heat the oven to 425°F. Cube the chicken and quarter the potatoes.","Toss the potatoes with oil and half the seasoning. Roast 10 minutes.","Add the chicken and green beans tossed with oil and the rest of the seasoning.","Roast 15 minutes more, until the chicken is cooked through."],
+ tip:"Ranch flavor does a lot of the convincing. Keep the green beans in their own corner."},
+{n:"Mild Chicken Tortilla Soup",t:20,p:"Chicken",g:"o",
+ i:[[.5,"","rotisserie chicken","M"],[4,"cup","chicken broth","G"],[1,"can","black beans","G"],[1,"cup","frozen corn","F"],[1,"bag","tortilla chips","G"],[1,"cup","shredded cheddar","D"],[0,"","salsa","G"]],
+ st:"",
+ s:["Bring the broth, 1 cup mild salsa, drained beans and corn to a simmer.","Stir in the shredded chicken and cook 5 minutes.","Ladle into bowls and top with cheese and crushed chips."],
+ tip:"Chips and cheese on top make it feel like nachos. Strain a broth-and-chicken bowl if beans are a problem."},
+{n:"Cheesy Chicken, Broccoli and Rice Skillet",t:30,p:"Chicken",g:"ko",
+ i:[[1,"lb","chicken breast","M"],[1,"cup","white rice","G"],[2,"cup","chicken broth","G"],[1,"","broccoli crowns","P"],[1,"cup","shredded cheddar","D"]],
+ st:"olive oil, garlic powder, salt and pepper",
+ s:["Cube the chicken, season, and brown in oil in a deep skillet, 4 minutes.","Add the rice and broth. Boil, cover, and simmer 12 minutes.","Scatter small broccoli florets on top, cover, and cook 5 minutes more until the rice is tender.","Stir in the cheddar."],
+ tip:"Chop the broccoli very small and it mostly disappears into the cheese."},
+{n:"Shortcut Orange Chicken",t:25,p:"Chicken",g:"k",
+ i:[[1,"lb","chicken breast","M"],[1,"cup","white rice","G"],[1,"","broccoli crowns","P"],[0,"","orange marmalade","G"],[0,"","soy sauce","G"],[0,"","cornstarch","G"]],
+ st:"olive oil",
+ s:["Start the rice. Cube the chicken and toss with 2 tbsp cornstarch.","Fry in oil over medium-high heat, 6 to 7 minutes, until crisp and cooked through.","Stir in ⅓ cup marmalade and 2 tbsp soy sauce. Simmer 1 minute until glossy.","Steam the broccoli and serve over rice."],
+ tip:"Pull out crispy plain pieces before the sauce goes in."},
+{n:"Chicken Pesto Pasta",t:20,p:"Chicken",g:"",
+ i:[[8,"oz","penne","G"],[.75,"lb","chicken breast","M"],[1,"jar","pesto (6 oz)","G"],[1,"pint","cherry tomatoes (optional)","P"],[.25,"cup","grated parmesan","D"]],
+ st:"olive oil, salt and pepper",
+ s:["Boil the penne. Save ½ cup of the pasta water, then drain.","Cube the chicken, season, and cook in oil 6 to 7 minutes.","Toss the pasta with the chicken, pesto and a splash of pasta water.","Top with parmesan and halved tomatoes."],
+ tip:"Green sauce can be a hard sell. Keep some pasta plain with butter and parmesan."},
+{n:"Greek Chicken Pitas",t:25,p:"Chicken",g:"bh",
+ i:[[1,"lb","chicken breast","M"],[4,"","pita breads","B"],[1,"","cucumbers","P"],[1,"","tomatoes","P"],[0,"","tzatziki","D"],[.5,"cup","feta (optional)","D"]],
+ st:"olive oil, dried oregano, garlic powder, salt and pepper",
+ s:["Slice the chicken into strips. Toss with oil, 1 tsp oregano, garlic powder, salt and pepper.","Cook in a hot skillet 6 to 7 minutes until browned.","Warm the pitas. Slice the cucumber and tomato.","Set everything out and let people fill their own."],
+ tip:"Chicken in a pita with cucumber slices on the side still counts."},
+{n:"Chicken Lo Mein",t:25,p:"Chicken",g:"o",
+ i:[[8,"oz","spaghetti","G"],[.75,"lb","chicken breast","M"],[1,"bag","coleslaw mix","P"],[2,"","garlic cloves","P"],[0,"","soy sauce","G"],[0,"","honey","G"]],
+ st:"olive oil",
+ s:["Boil the spaghetti and drain.","Slice the chicken thin and stir-fry in oil over high heat, 5 minutes.","Add the garlic and half the coleslaw mix. Cook 2 minutes.","Add the noodles, 3 tbsp soy sauce and 1 tbsp honey. Toss 2 minutes until coated."],
+ tip:"Use less cabbage for a first try. The noodles are the draw."},
+{n:"Chicken Burrito Bowls",t:25,p:"Chicken",g:"b",
+ i:[[1,"lb","chicken breast","M"],[1,"pkg","taco seasoning","G"],[1,"cup","white rice","G"],[1,"can","black beans","G"],[1,"cup","frozen corn","F"],[1,"cup","shredded cheddar","D"],[0,"","salsa","G"],[0,"","sour cream","D"]],
+ st:"olive oil",
+ s:["Start the rice. Cube the chicken and cook in oil 5 minutes.","Add the taco seasoning and ¼ cup water. Simmer 2 minutes.","Warm the beans and corn.","Set out bowls of everything and let people build."],
+ tip:"Rice, chicken and cheese is a complete bowl. Everything else is optional."},
+{n:"Chicken Pot Pie Skillet with Biscuits",t:30,p:"Chicken",g:"k",
+ i:[[.5,"","rotisserie chicken","M"],[1,"can","cream of chicken soup","G"],[2,"cup","frozen peas and carrots","F"],[.5,"cup","milk","D"],[1,"can","refrigerated biscuits","D"]],
+ st:"salt and pepper",
+ s:["Bake the biscuits as the can says.","In a skillet, stir together the soup, milk, vegetables and shredded chicken.","Simmer 8 to 10 minutes until hot and thick. Season.","Split the biscuits and spoon the filling over them."],
+ tip:"A biscuit with plain chicken on the side is the fallback."},
+{n:"One-Pot Lemon Chicken Orzo",t:25,p:"Chicken",g:"o",
+ i:[[.75,"lb","chicken breast","M"],[1,"cup","orzo","G"],[2.5,"cup","chicken broth","G"],[1,"cup","frozen peas","F"],[1,"","lemons","P"],[.25,"cup","grated parmesan","D"]],
+ st:"olive oil, salt and pepper",
+ s:["Cube the chicken, season, and brown in oil in a pot, 4 minutes.","Add the orzo and broth. Simmer 9 to 10 minutes, stirring often, until tender and creamy.","Stir in the peas, parmesan and a squeeze of lemon."],
+ tip:"Orzo looks like rice and eats like buttered noodles. Go easy on the lemon."},
+{n:"Loaded Chicken Ramen",t:15,p:"Chicken",g:"ko",
+ i:[[3,"pkg","ramen noodles","G"],[.5,"","rotisserie chicken","M"],[3,"","eggs","D"],[1,"cup","frozen peas and carrots","F"],[4,"cup","chicken broth","G"]],
+ st:"",
+ s:["Boil the eggs 7 minutes, cool under cold water, and peel.","Bring the broth to a boil with one of the ramen seasoning packets. Add the noodles and vegetables and cook 3 minutes.","Stir in the shredded chicken. Top each bowl with a halved egg."],
+ tip:"Noodles and broth alone is already a favorite. The egg is optional."},
+/* ---- turkey ---- */
+{n:"Turkey Taco Rice Skillet",t:25,p:"Turkey",g:"o",
+ i:[[1,"lb","ground turkey","M"],[1,"pkg","taco seasoning","G"],[1,"cup","white rice","G"],[2,"cup","chicken broth","G"],[1,"can","black beans","G"],[1,"cup","shredded cheddar","D"]],
+ st:"olive oil",
+ s:["Brown the turkey in oil in a deep skillet.","Stir in the seasoning, rice, broth and drained beans.","Boil, cover, and simmer 15 minutes until the rice is tender.","Top with cheddar and cover 1 minute to melt."],
+ tip:"Scoop it with tortilla chips and it becomes dip."},
+{n:"Turkey Burgers and Sweet Potato Fries",t:25,p:"Turkey",g:"kh",
+ i:[[1,"lb","ground turkey","M"],[4,"","hamburger buns","B"],[4,"slice","American cheese","D"],[1,"bag","frozen sweet potato fries","F"],[0,"","ketchup","G"]],
+ st:"olive oil, garlic powder, salt and pepper",
+ s:["Start the fries in the oven as the bag says.","Mix the turkey with ½ tsp garlic powder, salt and pepper. Shape 4 patties.","Cook in oil over medium heat, 5 minutes a side, to 165°F. Add cheese for the last minute.","Serve on toasted buns."],
+ tip:"With cheese and ketchup, most kids don't notice it isn't beef."},
+{n:"Turkey Meatballs and Buttered Noodles",t:30,p:"Turkey",g:"k",
+ i:[[1,"lb","ground turkey","M"],[.5,"cup","panko breadcrumbs","G"],[1,"","eggs","D"],[.25,"cup","grated parmesan","D"],[8,"oz","egg noodles","G"],[.5,"jar","marinara sauce (24 oz)","G"]],
+ st:"butter, garlic powder, salt",
+ s:["Heat the oven to 425°F. Mix the turkey, panko, egg, parmesan, garlic powder and salt.","Roll into about 16 balls and bake on a lined pan 15 minutes.","Boil the noodles, drain, and toss with butter.","Warm the marinara and serve it on the side."],
+ tip:"Sauce on the side for dipping. Meatballs and butter noodles are both safe foods."},
+{n:"Turkey Bacon Ranch Quesadillas",t:20,p:"Turkey",g:"kh",
+ i:[[8,"oz","sliced deli turkey","M"],[4,"oz","bacon","M"],[4,"","large flour tortillas","B"],[1.5,"cup","shredded cheddar","D"],[2,"","apples","P"],[0,"","ranch dressing","G"]],
+ st:"butter",
+ s:["Chop the bacon and crisp it in a skillet. Set aside and wipe the pan.","Fill half of each tortilla with cheese, turkey and bacon. Fold.","Cook in a little butter over medium heat, 2 to 3 minutes a side.","Cut into wedges. Serve with ranch and apple slices."],
+ tip:"Ranch for dipping. Skip the bacon in one if needed."},
+{n:"Mild Turkey Chili",t:30,p:"Turkey",g:"o",
+ i:[[1,"lb","ground turkey","M"],[1,"can","kidney beans","G"],[1,"can","diced tomatoes","G"],[1,"can","tomato sauce (8 oz)","G"],[1,"pkg","chili seasoning","G"],[.5,"cup","shredded cheddar","D"],[1,"bag","tortilla chips","G"]],
+ st:"olive oil",
+ s:["Brown the turkey in oil in a pot.","Add the seasoning, tomatoes, tomato sauce, drained beans and 1 cup water.","Simmer 15 to 20 minutes.","Serve with cheddar and chips for scooping."],
+ tip:"Use half the seasoning packet for a milder pot. Chips make it finger food."},
+/* ---- beef ---- */
+{n:"Cheeseburger Quesadillas",t:20,p:"Beef",g:"kh",
+ i:[[.75,"lb","ground beef","M"],[4,"","large flour tortillas","B"],[2,"cup","shredded cheddar","D"],[0,"","ketchup","G"],[0,"","yellow mustard","G"],[0,"","pickles","G"]],
+ st:"salt and pepper",
+ s:["Brown the beef with salt and pepper. Drain, then stir in 2 tbsp ketchup and 1 tsp mustard.","Fill half of each tortilla with cheese and beef. Fold.","Crisp in a dry skillet over medium heat, 2 to 3 minutes a side.","Cut into wedges. Pickles on the side."],
+ tip:"A burger with no bun to fall apart."},
+{n:"Ground Beef Stroganoff",t:25,p:"Beef",g:"o",
+ i:[[1,"lb","ground beef","M"],[8,"oz","egg noodles","G"],[1.5,"cup","beef broth","G"],[.5,"cup","sour cream","D"],[8,"oz","mushrooms (optional)","P"]],
+ st:"butter, flour, salt and pepper",
+ s:["Boil the noodles and drain.","Brown the beef (with sliced mushrooms if using). Drain the fat.","Stir in 2 tbsp flour, then the broth. Simmer 4 to 5 minutes until thick.","Off the heat, stir in the sour cream. Serve over the noodles."],
+ tip:"Leave the mushrooms out and it's creamy beef on noodles."},
+{n:"Sweet Soy Beef Rice Bowls",t:20,p:"Beef",g:"b",
+ i:[[1,"lb","ground beef","M"],[1,"cup","white rice","G"],[3,"","garlic cloves","P"],[2,"","carrots","P"],[1,"","cucumbers","P"],[0,"","soy sauce","G"],[0,"","brown sugar","G"]],
+ st:"",
+ s:["Start the rice.","Brown the beef with the minced garlic. Drain the fat.","Stir in ¼ cup soy sauce and 2 tbsp brown sugar. Simmer 2 minutes.","Serve over rice with shredded carrot and sliced cucumber."],
+ tip:"Sweet, salty and not spicy. Raw vegetables go on the side."},
+{n:"One-Pot Taco Pasta",t:25,p:"Beef",g:"ko",
+ i:[[1,"lb","ground beef","M"],[8,"oz","pasta shells","G"],[1,"pkg","taco seasoning","G"],[2,"cup","beef broth","G"],[1.5,"cup","shredded cheddar","D"],[0,"","salsa","G"]],
+ st:"",
+ s:["Brown the beef in a pot and drain.","Add the seasoning, broth, ½ cup salsa and dry pasta.","Boil, cover, and simmer 12 minutes, stirring a few times.","Stir in the cheddar."],
+ tip:"Taco night and mac and cheese in one bowl."},
+{n:"Garlic Butter Steak Bites and Potatoes",t:25,p:"Beef",g:"o",
+ i:[[1,"lb","flank or sirloin steak","M"],[1,"lb","baby potatoes","P"],[3,"","garlic cloves","P"],[12,"oz","green beans","P"]],
+ st:"butter, olive oil, salt and pepper",
+ s:["Halve the potatoes and microwave them 5 minutes. Brown in oil in a large skillet, 5 minutes. Set aside.","Cube the steak and season. Sear in the hot pan 2 to 3 minutes.","Add 2 tbsp butter and the garlic. Return the potatoes and toss.","Steam the green beans."],
+ tip:"Bite-size steak is easier to chew, which is often the real objection."},
+{n:"Sheet-Pan Beef Nachos",t:20,p:"Beef",g:"kob",
+ i:[[.75,"lb","ground beef","M"],[1,"pkg","taco seasoning","G"],[1,"bag","tortilla chips","G"],[2,"cup","shredded cheddar","D"],[1,"can","black beans (optional)","G"],[0,"","salsa","G"],[0,"","sour cream","D"]],
+ st:"",
+ s:["Heat the oven to 400°F. Brown the beef, drain, and stir in the seasoning with ⅓ cup water.","Spread the chips on a sheet pan. Top with beef, beans and cheese.","Bake 6 to 8 minutes until melted.","Serve with salsa and sour cream."],
+ tip:"Leave one corner as chips and cheese only."},
+{n:"Philly Cheesesteak Sandwiches",t:20,p:"Beef",g:"h",
+ i:[[12,"oz","shaved steak","M"],[3,"","sub rolls","B"],[6,"slice","provolone cheese","D"],[1,"","bell peppers (optional)","P"],[.5,"","yellow onions (optional)","P"],[1,"bag","frozen french fries","F"]],
+ st:"olive oil, salt and pepper",
+ s:["Start the fries in the oven.","Cook sliced peppers and onion in oil 5 minutes, if using. Push aside.","Add the steak, season, and cook 3 to 4 minutes, chopping it with the spatula.","Lay provolone on top to melt, then scoop into toasted rolls."],
+ tip:"Steak and cheese only is the classic kid order."},
+{n:"Meatloaf Muffins and Mashed Potatoes",t:30,p:"Beef",g:"k",
+ i:[[1,"lb","ground beef","M"],[.5,"cup","panko breadcrumbs","G"],[1,"","eggs","D"],[1,"pkg","instant mashed potatoes","G"],[1,"cup","frozen peas","F"],[0,"","ketchup","G"]],
+ st:"garlic powder, salt and pepper",
+ s:["Heat the oven to 425°F. Mix the beef, panko, egg, 2 tbsp ketchup, garlic powder, salt and pepper.","Press into 6 cups of a muffin tin and brush with ketchup.","Bake 18 to 20 minutes, to 160°F.","Make the mashed potatoes and microwave the peas."],
+ tip:"Muffin-size portions look friendlier than a slice of loaf."},
+{n:"Beef Enchilada Skillet",t:25,p:"Beef",g:"o",
+ i:[[1,"lb","ground beef","M"],[1,"can","enchilada sauce (10 oz)","G"],[6,"","small flour tortillas","B"],[1.5,"cup","shredded cheddar","D"],[1,"cup","frozen corn","F"]],
+ st:"",
+ s:["Brown the beef and drain.","Stir in the enchilada sauce, corn and tortillas cut into strips.","Simmer 5 minutes.","Top with cheddar, cover, and cook 2 minutes until melted."],
+ tip:"Use mild sauce. It's basically a cheesy taco casserole."},
+{n:"Hot Dogs and Baked Beans",t:15,p:"Beef",g:"kh",
+ i:[[6,"","hot dogs","M"],[6,"","hot dog buns","B"],[1,"can","baked beans","G"],[2,"","apples","P"],[0,"","ketchup","G"],[0,"","yellow mustard","G"]],
+ st:"",
+ s:["Warm the beans in a small pot.","Brown the hot dogs in a skillet over medium heat, 5 to 6 minutes, turning.","Toast the buns. Slice the apples."],
+ tip:"Nobody needs convincing. It's a good night to put one new food next to it."},
+{n:"Skillet Ravioli with Meat Sauce",t:25,p:"Beef",g:"ko",
+ i:[[20,"oz","refrigerated cheese ravioli","D"],[.5,"lb","ground beef","M"],[1,"jar","marinara sauce (24 oz)","G"],[1,"cup","shredded mozzarella","D"]],
+ st:"",
+ s:["Brown the beef in a deep skillet and drain.","Add the marinara and ½ cup water. Bring to a simmer.","Stir in the ravioli, cover, and cook 6 to 8 minutes until tender.","Top with mozzarella and cover 2 minutes to melt."],
+ tip:"Lasagna flavor with no layers to pick apart."},
+{n:"Swedish-Style Meatballs and Noodles",t:25,p:"Beef",g:"k",
+ i:[[1,"bag","frozen meatballs","F"],[1.5,"cup","beef broth","G"],[.5,"cup","sour cream","D"],[8,"oz","egg noodles","G"],[1,"cup","frozen peas","F"]],
+ st:"butter, flour, salt and pepper",
+ s:["Boil the noodles and drain.","Melt 2 tbsp butter in a skillet and whisk in 2 tbsp flour. Whisk in the broth.","Add the meatballs, cover, and simmer 10 minutes until hot through.","Off the heat, stir in the sour cream. Serve over noodles with peas on the side."],
+ tip:"Meatballs can come out of the gravy and onto the plate plain."},
+/* ---- pork ---- */
+{n:"Pulled Pork Sandwiches",t:15,p:"Pork",g:"h",
+ i:[[16,"oz","refrigerated pulled pork","M"],[4,"","hamburger buns","B"],[1,"bag","coleslaw mix (optional)","P"],[2,"cup","frozen corn","F"]],
+ st:"butter",
+ s:["Heat the pulled pork as the package says.","Warm the corn with a little butter.","Pile the pork onto toasted buns, with slaw on top or on the side."],
+ tip:"Sweet BBQ on a soft bun. Slaw is for the adults."},
+{n:"Ham Fried Rice",t:20,p:"Pork",g:"o",
+ i:[[8,"oz","diced ham","M"],[1.5,"cup","white rice","G"],[2,"","eggs","D"],[1.5,"cup","frozen peas and carrots","F"],[0,"","soy sauce","G"]],
+ st:"olive oil, butter",
+ s:["Cook the rice, or use cold leftover rice.","Brown the ham in oil 3 minutes. Push aside and scramble the eggs.","Add the vegetables and cook 2 minutes.","Add the rice, 3 tbsp soy sauce and 1 tbsp butter. Stir-fry 3 minutes."],
+ tip:"Ham is familiar, which helps the vegetables slide by."},
+{n:"BLT Sandwiches and Fries",t:20,p:"Pork",g:"h",
+ i:[[12,"oz","bacon","M"],[6,"slice","sandwich bread","B"],[1,"","romaine hearts","P"],[2,"","tomatoes","P"],[1,"bag","frozen french fries","F"],[0,"","mayonnaise","G"]],
+ st:"",
+ s:["Start the fries. Bake the bacon on a foil-lined pan at 400°F, 15 to 18 minutes.","Toast the bread and spread with mayonnaise.","Layer bacon, lettuce and tomato."],
+ tip:"A bacon sandwich with nothing else on it is a legitimate order."},
+{n:"Honey Mustard Pork Tenderloin",t:25,p:"Pork",g:"",
+ i:[[1,"lb","pork tenderloin","M"],[1,"pkg","instant mashed potatoes","G"],[12,"oz","green beans","P"],[0,"","honey","G"],[0,"","yellow mustard","G"]],
+ st:"olive oil, salt and pepper",
+ s:["Slice the tenderloin into 1-inch rounds and season.","Sear in oil over medium-high heat, 3 minutes a side, to 145°F.","Stir 2 tbsp honey with 1 tbsp mustard and brush it on for the last minute.","Make the mashed potatoes and steam the green beans."],
+ tip:"Small rounds are tender and easy to cut. Leave a couple unglazed."},
+{n:"Italian Sausage Penne",t:25,p:"Pork",g:"",
+ i:[[1,"lb","Italian sausage","M"],[8,"oz","penne","G"],[1,"jar","marinara sauce (24 oz)","G"],[1,"","bell peppers (optional)","P"],[.25,"cup","grated parmesan","D"]],
+ st:"",
+ s:["Boil the penne and drain.","Brown the sausage out of its casings, breaking it up, 6 to 8 minutes. Add diced pepper if using.","Pour in the marinara and simmer 8 minutes.","Toss with the pasta and top with parmesan."],
+ tip:"Buy mild sausage. It reads as meat sauce."},
+{n:"Ham and Cheese Shells",t:25,p:"Pork",g:"ko",
+ i:[[8,"oz","diced ham","M"],[8,"oz","pasta shells","G"],[1,"cup","frozen peas","F"],[1,"cup","milk","D"],[1.5,"cup","shredded cheddar","D"]],
+ st:"butter, flour, salt",
+ s:["Boil the shells, adding the peas for the last minute. Drain.","In the same pot, melt 2 tbsp butter, whisk in 2 tbsp flour, then the milk. Simmer 3 minutes.","Off the heat, stir in the cheddar.","Fold in the pasta and ham."],
+ tip:"Mac and cheese with ham. Peas can be cooked separately."},
+{n:"Pigs in a Blanket",t:25,p:"Pork",g:"kh",
+ i:[[1,"pkg","cocktail sausages (12 oz)","M"],[1,"can","refrigerated crescent dough","D"],[8,"oz","baby carrots","P"],[2,"","apples","P"],[0,"","ketchup","G"],[0,"","yellow mustard","G"]],
+ st:"",
+ s:["Heat the oven to 375°F. Cut each crescent triangle into 3 strips.","Roll a sausage in each strip and set on a lined pan.","Bake 12 to 14 minutes until golden.","Serve with carrots, apple slices and dips."],
+ tip:"Let the kid do the rolling. They eat what they make."},
+{n:"Crispy Pork Cutlets",t:30,p:"Pork",g:"k",
+ i:[[3,"","boneless pork chops","M"],[1,"cup","panko breadcrumbs","G"],[1,"","eggs","D"],[1,"lb","baby potatoes","P"],[1,"","lemons","P"],[0,"","applesauce","G"]],
+ st:"olive oil, butter, salt and pepper",
+ s:["Boil the potatoes 12 to 15 minutes, drain, and toss with butter and salt.","Pound the chops thin between sheets of plastic wrap. Season.","Dip in beaten egg, then panko. Fry in oil over medium heat, 3 minutes a side, until golden.","Serve with lemon and applesauce."],
+ tip:"Thin, crunchy and dippable. Call it a giant nugget."},
+{n:"Sausage and Gnocchi Skillet",t:20,p:"Pork",g:"o",
+ i:[[.75,"lb","Italian sausage","M"],[1,"pkg","shelf-stable gnocchi (16 oz)","G"],[.5,"jar","marinara sauce (24 oz)","G"],[1,"cup","shredded mozzarella","D"],[5,"oz","baby spinach (optional)","P"]],
+ st:"",
+ s:["Brown the sausage out of its casings in a deep skillet.","Add the marinara, ½ cup water and the gnocchi. Cover and simmer 5 minutes until tender.","Stir in the spinach to wilt, if using.","Top with mozzarella and cover 2 minutes."],
+ tip:"Gnocchi are soft little potato pillows. Skip the spinach on the first try."},
+/* ---- seafood ---- */
+{n:"Fish Stick Tacos",t:20,p:"Seafood",g:"kbh",
+ i:[[1,"box","frozen fish sticks","F"],[6,"","small flour tortillas","B"],[1,"bag","coleslaw mix","P"],[1,"","limes","P"],[.5,"cup","shredded cheddar","D"],[0,"","sour cream","D"]],
+ st:"",
+ s:["Bake the fish sticks as the box says, until very crisp.","Warm the tortillas.","Stir a spoonful of sour cream and a squeeze of lime into a few handfuls of slaw.","Tuck 2 fish sticks into each tortilla and top as you like."],
+ tip:"Fish sticks are already approved. The tortilla is the only new part."},
+{n:"Shrimp Scampi Spaghetti",t:20,p:"Seafood",g:"",
+ i:[[1,"lb","peeled raw shrimp","M"],[8,"oz","spaghetti","G"],[4,"","garlic cloves","P"],[1,"","lemons","P"],[.25,"cup","grated parmesan","D"]],
+ st:"butter, olive oil, salt and pepper",
+ s:["Boil the spaghetti. Save ½ cup of the pasta water, then drain.","Melt 3 tbsp butter with a splash of oil. Cook the garlic 30 seconds, then the shrimp 1 to 2 minutes a side.","Add the pasta, a squeeze of lemon and a splash of pasta water. Toss.","Top with parmesan."],
+ tip:"Garlic butter noodles for anyone who passes on the shrimp."},
+{n:"Tuna Melts",t:15,p:"Seafood",g:"h",
+ i:[[2,"can","tuna","G"],[6,"slice","sandwich bread","B"],[6,"slice","Swiss or cheddar cheese","D"],[8,"oz","baby carrots","P"],[0,"","mayonnaise","G"]],
+ st:"butter",
+ s:["Drain the tuna and mix with 3 tbsp mayonnaise and a pinch of salt.","Build sandwiches with tuna and cheese. Butter the outsides.","Cook in a skillet over medium-low heat, 3 to 4 minutes a side, until golden and melted.","Serve with carrots."],
+ tip:"Make one plain grilled cheese alongside."},
+{n:"Teriyaki Salmon Rice Bowls",t:25,p:"Seafood",g:"b",
+ i:[[3,"","salmon fillets","M"],[1,"cup","white rice","G"],[1,"","cucumbers","P"],[2,"","carrots","P"],[1,"cup","frozen edamame (optional)","F"],[0,"","teriyaki sauce","G"]],
+ st:"olive oil",
+ s:["Start the rice.","Sear the salmon in oil over medium-high heat, 4 minutes a side.","Pour in ¼ cup teriyaki sauce and spoon it over the fish for 1 minute.","Flake the salmon over rice with sliced cucumber, shredded carrot and edamame."],
+ tip:"Flaked salmon mixed into teriyaki rice is easier to accept than a whole fillet."},
+{n:"Oven Fish and Chips",t:25,p:"Seafood",g:"k",
+ i:[[1,"lb","cod fillets","M"],[1,"cup","panko breadcrumbs","G"],[1,"","eggs","D"],[1,"bag","frozen french fries","F"],[1,"","lemons","P"],[0,"","tartar sauce","G"]],
+ st:"olive oil, salt and pepper",
+ s:["Heat the oven to 425°F and start the fries.","Cut the cod into strips and season. Dip in beaten egg, then panko.","Set on an oiled pan, drizzle with oil, and bake 10 to 12 minutes until golden.","Serve with lemon and tartar sauce."],
+ tip:"Homemade fish sticks. Ketchup works as well as tartar."},
+{n:"Shrimp Tacos",t:20,p:"Seafood",g:"bh",
+ i:[[1,"lb","peeled raw shrimp","M"],[1,"pkg","taco seasoning","G"],[8,"","small flour tortillas","B"],[1,"bag","coleslaw mix","P"],[1,"","limes","P"],[0,"","sour cream","D"]],
+ st:"olive oil",
+ s:["Toss the shrimp with oil and half the seasoning.","Cook in a hot skillet 1 to 2 minutes a side, until pink.","Warm the tortillas.","Fill with shrimp, slaw, sour cream and a squeeze of lime."],
+ tip:"Go light on the seasoning. A cheese tortilla on the side keeps the peace."},
+{n:"Tuna Noodle Skillet",t:25,p:"Seafood",g:"o",
+ i:[[2,"can","tuna","G"],[8,"oz","egg noodles","G"],[1,"cup","frozen peas","F"],[1,"can","cream of mushroom soup","G"],[.5,"cup","milk","D"],[1,"cup","shredded cheddar","D"]],
+ st:"salt and pepper",
+ s:["Boil the noodles, adding the peas for the last minute. Drain.","In the same pot, warm the soup and milk.","Stir in the drained tuna, noodles and half the cheddar.","Top with the rest of the cheese and cover 2 minutes."],
+ tip:"Creamy, cheesy noodles. The tuna is mild once it's mixed in."},
+/* ---- meatless ---- */
+{n:"Black Bean and Corn Quesadillas",t:15,p:"Meatless",g:"kh",
+ i:[[1,"can","black beans","G"],[1,"cup","frozen corn","F"],[4,"","large flour tortillas","B"],[2,"cup","shredded cheddar","D"],[0,"","salsa","G"],[0,"","sour cream","D"]],
+ st:"",
+ s:["Drain the beans. Thaw the corn in the microwave.","Fill half of each tortilla with cheese, beans and corn. Fold.","Crisp in a dry skillet over medium heat, 2 to 3 minutes a side.","Cut into wedges and serve with salsa and sour cream."],
+ tip:"Mash the beans a little so they stay put, or make one with cheese only."},
+{n:"Egg Fried Rice",t:20,p:"Meatless",g:"o",
+ i:[[1.5,"cup","white rice","G"],[4,"","eggs","D"],[2,"cup","frozen peas and carrots","F"],[2,"","garlic cloves","P"],[0,"","soy sauce","G"]],
+ st:"olive oil, butter",
+ s:["Cook the rice, or use cold leftover rice.","Scramble the eggs in oil and set aside.","Cook the vegetables and garlic 2 minutes.","Add the rice, 3 tbsp soy sauce and 1 tbsp butter. Stir-fry 3 minutes, then fold in the eggs."],
+ tip:"Takeout rice at home. Scale the vegetables down if needed."},
+{n:"Creamy Tomato Penne",t:20,p:"Meatless",g:"k",
+ i:[[12,"oz","penne","G"],[1,"jar","marinara sauce (24 oz)","G"],[.5,"cup","heavy cream","D"],[.5,"cup","grated parmesan","D"],[8,"oz","baby carrots","P"]],
+ st:"salt",
+ s:["Boil the penne and drain.","Warm the marinara, then stir in the cream and half the parmesan.","Toss with the pasta and top with the rest of the parmesan.","Carrots on the side."],
+ tip:"Pink sauce is smoother and milder than red."},
+{n:"Baked Cheese Ravioli",t:25,p:"Meatless",g:"ko",
+ i:[[20,"oz","refrigerated cheese ravioli","D"],[1,"jar","marinara sauce (24 oz)","G"],[1.5,"cup","shredded mozzarella","D"]],
+ st:"",
+ s:["Heat the oven to 425°F. Boil the ravioli 3 minutes and drain.","Layer half the sauce, the ravioli, the rest of the sauce and the mozzarella in a baking dish.","Bake 12 to 15 minutes until bubbling."],
+ tip:"Cheese inside, cheese on top. Hold a few ravioli back with butter."},
+{n:"Loaded Veggie Nachos",t:15,p:"Meatless",g:"kb",
+ i:[[1,"bag","tortilla chips","G"],[1,"can","black beans","G"],[1,"cup","frozen corn","F"],[2,"cup","shredded cheddar","D"],[1,"","avocados (optional)","P"],[0,"","salsa","G"],[0,"","sour cream","D"]],
+ st:"",
+ s:["Heat the oven to 400°F. Spread the chips on a sheet pan.","Top with drained beans, corn and cheese.","Bake 6 to 8 minutes until melted.","Serve with salsa, sour cream and diced avocado."],
+ tip:"One corner gets chips and cheese only."},
+{n:"Pesto Rotini with Peas",t:15,p:"Meatless",g:"",
+ i:[[12,"oz","rotini","G"],[1,"jar","pesto (6 oz)","G"],[1,"cup","frozen peas","F"],[.25,"cup","grated parmesan","D"],[1,"pint","cherry tomatoes (optional)","P"]],
+ st:"salt",
+ s:["Boil the rotini, adding the peas for the last minute.","Save ½ cup of the pasta water, then drain.","Toss with the pesto and a splash of pasta water. Top with parmesan."],
+ tip:"Hold back plain pasta before the pesto goes in."},
+{n:"Crispy Tofu Stir-Fry",t:25,p:"Meatless",g:"o",
+ i:[[14,"oz","extra-firm tofu","P"],[1,"bag","frozen stir-fry vegetables","F"],[1,"cup","white rice","G"],[2,"","garlic cloves","P"],[0,"","soy sauce","G"],[0,"","honey","G"],[0,"","cornstarch","G"]],
+ st:"olive oil",
+ s:["Start the rice. Press the tofu dry, cube it, and toss with 2 tbsp cornstarch.","Fry in oil over medium-high heat, 8 minutes, turning, until crisp. Set aside.","Stir-fry the vegetables and garlic 4 minutes.","Add 3 tbsp soy sauce and 1 tbsp honey, return the tofu, and toss."],
+ tip:"Crisp tofu cubes eat like nuggets. Offer them plain with a dip."},
+{n:"Sweet Potato and Black Bean Tacos",t:30,p:"Meatless",g:"b",
+ i:[[2,"","sweet potatoes","P"],[1,"can","black beans","G"],[8,"","taco shells","G"],[1,"","avocados","P"],[1,"","limes","P"],[0,"","salsa","G"]],
+ st:"olive oil, chili powder, salt",
+ s:["Heat the oven to 425°F. Peel and dice the sweet potatoes small.","Toss with oil, salt and ½ tsp chili powder. Roast 20 minutes.","Warm the drained beans and the taco shells.","Fill with sweet potato, beans, avocado and a squeeze of lime."],
+ tip:"Roasted sweet potato is the sweetest vegetable going. Skip the chili powder if spice is an issue."},
+{n:"Peanut Noodles",t:20,p:"Meatless",g:"",
+ i:[[8,"oz","spaghetti","G"],[2,"","carrots","P"],[1,"","cucumbers","P"],[1,"","limes","P"],[0,"","peanut butter","G"],[0,"","soy sauce","G"],[0,"","honey","G"]],
+ st:"",
+ s:["Boil the spaghetti. Save ½ cup of the pasta water, then drain.","Whisk ¼ cup peanut butter, 2 tbsp soy sauce, 1 tbsp honey, a squeeze of lime and enough hot pasta water to make it pourable.","Toss with the noodles.","Top with shredded carrot and sliced cucumber."],
+ tip:"Tastes like a peanut butter sandwich in noodle form. Vegetables on the side."},
+{n:"French Bread Pizza",t:15,p:"Meatless",g:"kbh",
+ i:[[1,"","French bread loaves","B"],[1,"jar","pizza sauce","G"],[2,"cup","shredded mozzarella","D"],[3,"oz","pepperoni (optional)","M"]],
+ st:"",
+ s:["Heat the oven to 425°F. Split the loaf lengthwise and cut each half in two.","Bake cut-side up 3 minutes to dry the surface.","Spread with sauce, add mozzarella and toppings.","Bake 8 to 10 minutes until bubbling."],
+ tip:"Everyone tops their own quarter."},
+{n:"Three-Bean Veggie Chili",t:25,p:"Meatless",g:"o",
+ i:[[1,"can","kidney beans","G"],[1,"can","black beans","G"],[1,"can","diced tomatoes","G"],[1,"can","tomato sauce (8 oz)","G"],[1,"pkg","chili seasoning","G"],[1,"cup","frozen corn","F"],[1,"bag","tortilla chips","G"]],
+ st:"",
+ s:["Put the drained beans, tomatoes, tomato sauce, corn, half the seasoning and 1 cup water in a pot.","Simmer 15 to 20 minutes. Taste and add more seasoning if you want it.","Serve with chips for scooping."],
+ tip:"Chips for scooping help. Corn makes it sweeter."},
+{n:"Tomato Tortellini Soup",t:20,p:"Meatless",g:"o",
+ i:[[9,"oz","refrigerated cheese tortellini","D"],[4,"cup","vegetable broth","G"],[1,"can","diced tomatoes","G"],[5,"oz","baby spinach (optional)","P"],[.25,"cup","grated parmesan","D"],[6,"","dinner rolls","B"]],
+ st:"garlic powder, salt and pepper",
+ s:["Bring the broth, tomatoes and ½ tsp garlic powder to a boil.","Add the tortellini and cook 4 to 5 minutes.","Stir in the spinach to wilt, if using.","Top with parmesan and serve with rolls."],
+ tip:"Fish the tortellini out into a bowl with a little broth."},
+{n:"Rice and Bean Bowls",t:20,p:"Meatless",g:"b",
+ i:[[1,"cup","white rice","G"],[1,"can","black beans","G"],[1,"cup","frozen corn","F"],[1,"","avocados","P"],[1,"","limes","P"],[1,"bag","tortilla chips","G"],[0,"","salsa","G"]],
+ st:"salt",
+ s:["Cook the rice. Stir in a squeeze of lime and a pinch of salt.","Warm the beans and corn.","Build bowls with rice, beans, corn, avocado and salsa. Chips on the side."],
+ tip:"Everything in its own pile, with chips as the spoon."},
+{n:"Veggie Burgers and Sweet Potato Fries",t:20,p:"Meatless",g:"kh",
+ i:[[4,"","frozen veggie burger patties","F"],[4,"","hamburger buns","B"],[4,"slice","American cheese","D"],[1,"bag","frozen sweet potato fries","F"],[0,"","ketchup","G"]],
+ st:"",
+ s:["Start the fries in the oven.","Cook the patties as the box says, adding cheese for the last minute.","Serve on toasted buns."],
+ tip:"With cheese and ketchup it's just a burger."},
+{n:"Butter Parmesan Gnocchi",t:15,p:"Meatless",g:"ko",
+ i:[[1,"pkg","shelf-stable gnocchi (16 oz)","G"],[.5,"cup","grated parmesan","D"],[1,"cup","frozen peas","F"]],
+ st:"butter, garlic powder, salt",
+ s:["Boil the gnocchi 2 to 3 minutes, until they float. Drain.","Melt 3 tbsp butter in a skillet and brown the gnocchi 3 to 4 minutes.","Toss with garlic powder and parmesan.","Microwave the peas for the side."],
+ tip:"Soft inside, a little crisp outside, covered in butter and cheese."},
+/* ---- breakfast ---- */
+{n:"Waffles and Sausage Links",t:15,p:"Breakfast",g:"k",
+ i:[[8,"","frozen waffles","F"],[8,"oz","breakfast sausage links","M"],[6,"oz","blueberries or strawberries","P"],[0,"","maple syrup","G"]],
+ st:"butter",
+ s:["Cook the sausage links in a skillet, 8 to 10 minutes.","Toast the waffles.","Serve with butter, syrup and fruit."],
+ tip:"The easiest win on the list."},
+{n:"Egg and Cheese Breakfast Sandwiches",t:20,p:"Breakfast",g:"kh",
+ i:[[4,"","English muffins","B"],[4,"","eggs","D"],[4,"slice","American cheese","D"],[8,"oz","bacon","M"],[2,"","apples","P"]],
+ st:"butter",
+ s:["Bake the bacon at 400°F, 15 to 18 minutes.","Fry the eggs in butter, breaking the yolks, about 2 minutes a side.","Toast the muffins.","Stack egg, cheese and bacon. Apple slices on the side."],
+ tip:"Scrambled instead of fried if that's the preference."},
+{n:"Ham and Cheese Omelets",t:15,p:"Breakfast",g:"",
+ i:[[6,"","eggs","D"],[4,"oz","diced ham","M"],[1,"cup","shredded cheddar","D"],[3,"slice","sandwich bread","B"],[6,"oz","blueberries or strawberries","P"]],
+ st:"butter, salt",
+ s:["Beat 2 eggs per omelet with a pinch of salt.","Melt butter in a nonstick skillet over medium-low heat. Pour in the eggs and let them set, lifting the edges.","Add ham and cheese to one half, fold, and cook 1 minute.","Serve with toast and fruit."],
+ tip:"A cheese-only omelet or plain scrambled eggs takes the same two minutes."},
+{n:"Sheet-Pan Breakfast Hash",t:30,p:"Breakfast",g:"o",
+ i:[[4,"cup","frozen hash browns","F"],[8,"oz","breakfast sausage","M"],[4,"","eggs","D"],[.5,"cup","shredded cheddar","D"]],
+ st:"olive oil, salt and pepper",
+ s:["Heat the oven to 425°F. Toss the hash browns with oil and salt on a sheet pan and crumble the sausage over.","Roast 18 minutes, stirring once.","Make 4 wells, crack in the eggs, and sprinkle with cheese.","Bake 5 to 6 minutes until the eggs are set."],
+ tip:"Scoop a potato-and-sausage portion from a spot with no egg."},
+{n:"Biscuits and Sausage Gravy",t:25,p:"Breakfast",g:"",
+ i:[[1,"can","refrigerated biscuits","D"],[8,"oz","breakfast sausage","M"],[2,"cup","milk","D"],[6,"oz","blueberries or strawberries","P"]],
+ st:"flour, salt and pepper",
+ s:["Bake the biscuits as the can says.","Brown the sausage in a skillet. Stir in 3 tbsp flour for 1 minute.","Whisk in the milk and simmer 4 to 5 minutes until thick. Season with plenty of pepper.","Split the biscuits and spoon the gravy over."],
+ tip:"A biscuit with butter and a side of sausage works without the gravy."},
+{n:"Bacon and Egg Quesadillas",t:20,p:"Breakfast",g:"kh",
+ i:[[4,"","eggs","D"],[4,"oz","bacon","M"],[4,"","large flour tortillas","B"],[1.5,"cup","shredded cheddar","D"],[0,"","salsa","G"]],
+ st:"butter",
+ s:["Chop the bacon and crisp it in a skillet. Set aside.","Scramble the eggs in butter until just set.","Fill half of each tortilla with cheese, eggs and bacon. Fold.","Crisp in the skillet, 2 minutes a side. Cut into wedges."],
+ tip:"Egg and cheese only is fine. Salsa stays on the side."}
+];
+
+/* ---------- state ---------- */
+const KEY="whats-for-dinner-v1";
+let S={week:null,checked:{},protein:null,tags:[],current:null,avoid:[],words:[],hidden:[]};
+try{const raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&typeof raw==="object")S=Object.assign(S,raw);}catch(e){}
+const okId=i=>Number.isInteger(i)&&i>=0&&i<R.length;
+if(!Array.isArray(S.tags))S.tags=[];
+S.avoid=Array.isArray(S.avoid)?S.avoid.filter(k=>RULES[k]):[];
+S.words=Array.isArray(S.words)?S.words.filter(w=>typeof w==="string"&&w):[];
+S.hidden=Array.isArray(S.hidden)?S.hidden.filter(okId):[];
+if(!Array.isArray(S.week)||S.week.length!==7||!S.week.every(okId))S.week=null;
+if(!S.checked||typeof S.checked!=="object")S.checked={};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function fmt(n){const w=Math.floor(n+1e-9),f=n-w;if(f>=.9)return String(w+1);
+  const g=f<.05?"":f<.3?"¼":f<.4?"⅓":f<.6?"½":f<.7?"⅔":"¾";return ((w?w:"")+g)||"0";}
+const PLURAL=["cup","can","jar","bag","pkg","slice"];
+function unit(u,n){if(!u)return"";if(n>1){if(u==="box")return"boxes";if(PLURAL.includes(u))return u+"s";}return u;}
+function qty(n,u){return n?fmt(n)+(u?" "+unit(u,n):""):"";}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+let toastT;function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2200);}
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function one(item){return item.replace(/(\w+)(?=( \(.*\))?$)/,w=>w==="loaves"?"loaf":w.endsWith("oes")?w.slice(0,-2):w.endsWith("ies")?w.slice(0,-3)+"y":w.endsWith("s")?w.slice(0,-1):w);}
+const nm=(n,u,item)=>(!u&&n>0&&n<=1)?one(item):item;
+
+/* ---------- restrictions ---------- */
+const clean=s=>s.toLowerCase().replace(/peanut butter/g,"peanut_b").replace(/coconut milk/g,"coconut_m");
+function wordHit(s){return S.words.some(w=>s.includes(w)||(w.length>3&&w.endsWith("s")&&s.includes(w.slice(0,-1))));}
+function hits(text){const s=clean(text);
+  return wordHit(s)||S.avoid.some(k=>RULES[k].re.some(re=>re.test(s)));}
+const isOpt=item=>/\(optional\)/.test(item);
+function allowed(i){const r=R[i];
+  if(S.hidden.includes(i))return false;
+  if(wordHit(r.n.toLowerCase()))return false;
+  return !r.i.some(x=>!isOpt(x[2])&&hits(x[2]));}
+function soft(r){return r.i.filter(x=>isOpt(x[2])).map(x=>x[2].replace(/ \(optional\)/,""))
+  .concat(r.st.split(", ").filter(Boolean)).filter(hits);}
+function allowedIds(){return R.map((_,i)=>i).filter(allowed);}
+function fixWeek(){
+  let n=0;
+  S.week.forEach((id,d)=>{if(allowed(id))return;
+    const ok=allowedIds();if(!ok.length)return;
+    const fresh=ok.filter(i=>!S.week.includes(i)),pool=fresh.length?fresh:ok;
+    S.week[d]=pool[Math.floor(Math.random()*pool.length)];n++;});
+  return n;
+}
+
+function fillWeek(){
+  const ok=allowedIds();
+  if(!ok.length)return (S.week&&S.week.length===7)?S.week:[0,1,2,3,4,5,6];
+  let pool=shuffle(ok.slice());const out=[],cnt={};
+  for(let d=0;d<7;d++){
+    if(!pool.length)pool=shuffle(ok.slice());
+    const prev=d?R[out[d-1]].p:null;
+    let k=pool.findIndex(i=>R[i].p!==prev&&(cnt[R[i].p]||0)<2);
+    if(k<0)k=0;
+    const id=pool.splice(k,1)[0];out.push(id);cnt[R[id].p]=(cnt[R[id].p]||0)+1;
+  }
+  return out;
+}
+
+/* ---------- recipe markup ---------- */
+function recipeBody(r){
+  const ing=r.i.map(x=>`<li><b>${qty(x[0],x[1])||"&nbsp;"}</b><span>${x[0]?nm(x[0],x[1],x[2]):cap(x[2])}</span></li>`).join("");
+  const sw=soft(r);
+  return (sw.length?`<p class="warn"><b>On your avoid list:</b> ${sw.join(", ")}. Leave out or swap.</p>`:"")+
+    `<h4>Ingredients</h4><ul class="ing">${ing}</ul>`+
+    (r.st?`<p class="cup">From the cupboard: ${r.st}.</p>`:"")+
+    `<h4>Steps</h4><ol class="steps">${r.s.map(s=>`<li>${s}</li>`).join("")}</ol>`+
+    `<p class="tip"><b>For the picky eater</b>${r.tip}</p>`;
+}
+function tagRow(r){return `<div class="tags">${[...r.g].map(c=>`<span class="tag">${TAGS[c]}</span>`).join("")}</div>`;}
+function no(id){return "No. "+String(id+1).padStart(2,"0");}
+
+/* ---------- tonight ---------- */
+function matches(){return allowedIds().filter(i=>{const r=R[i];
+  return (!S.protein||r.p===S.protein)&&S.tags.every(t=>t==="q"?r.t<=20:r.g.includes(t));});}
+function renderFilters(){
+  const fp=$("f-protein"),ft=$("f-tags");
+  fp.querySelectorAll("button").forEach(b=>b.remove());ft.querySelectorAll("button").forEach(b=>b.remove());
+  PROTEINS.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=p;
+    b.setAttribute("aria-pressed",S.protein===p);b.onclick=()=>{S.protein=S.protein===p?null:p;save();renderFilters();};fp.appendChild(b);});
+  Object.keys(TAGS).forEach(t=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=TAGS[t];
+    b.setAttribute("aria-pressed",S.tags.includes(t));b.onclick=()=>{S.tags=S.tags.includes(t)?S.tags.filter(x=>x!==t):S.tags.concat(t);save();renderFilters();};ft.appendChild(b);});
+  const m=matches().length;
+  const off=R.length-allowedIds().length;
+  $("matchcount").textContent=(m?`${m} of ${R.length} dinners match.`:"No dinners match those filters. Turn one off and try again.")+(off?` ${off} are off because of your Avoid list.`:"");
+}
+function pick(){
+  const m=matches();if(!m.length){renderFilters();return;}
+  const pool=m.length>1?m.filter(i=>i!==S.current):m;
+  S.current=pool[Math.floor(Math.random()*pool.length)];save();renderTonight();
+}
+function renderTonight(){
+  if(!okId(S.current)||!allowed(S.current)){
+    const ok=allowedIds();
+    if(!ok.length){$("tonight-card").innerHTML=`<p class="check">No dinners fit your Avoid list. Loosen something on the Avoid tab.</p>`;return;}
+    S.current=ok[Math.floor(Math.random()*ok.length)];
+  }
+  const id=S.current,r=R[id];
+  $("tonight-card").innerHTML=`<article class="check">
+    <div class="meta"><span class="no">${no(id)}</span><span>${r.p} · ${r.t} min</span></div>
+    <h3>${r.n}</h3>${tagRow(r)}${recipeBody(r)}
+    <div class="actions"><h4>Put it on this week's plan</h4>
+      <div class="days">${DAYS.map((d,i)=>`<button type="button" data-day="${i}" aria-label="Put on ${DAYFULL[i]}" class="${S.week[i]===id?"on":""}">${d}</button>`).join("")}</div>
+      <button class="quiet" type="button" data-hide="${id}">Don't suggest this one again</button>
+    </div></article>`;
+}
+function hide(id){if(!S.hidden.includes(id))S.hidden.push(id);fixWeek();save();refresh();toast(`${R[id].n} is turned off. Bring it back on the Avoid tab.`);}
+function refresh(){renderFilters();renderTonight();renderWeek();renderGroceries();renderAll();renderAvoid();}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-hide]");if(b)hide(+b.dataset.hide);});
+$("tonight-card").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;
+  const d=+b.dataset.day;S.week[d]=S.current;save();renderTonight();renderWeek();renderGroceries();toast(`${R[S.current].n} is on ${DAYFULL[d]}.`);});
+$("pick").onclick=pick;
+
+/* ---------- week ---------- */
+function renderWeek(){
+  $("week-list").innerHTML=S.week.map((id,d)=>{const r=R[id];return `<div class="day">
+    <details><summary><span class="dow">${DAYS[d]}</span><span class="nm">${r.n}</span><span class="min">${r.t} min</span></summary>
+    <div class="in">${tagRow(r)}${recipeBody(r)}</div></details>
+    <button class="btn" type="button" data-swap="${d}" aria-label="Swap ${DAYFULL[d]}'s dinner">Swap</button></div>`;}).join("");
+}
+$("week-list").addEventListener("click",e=>{const b=e.target.closest("[data-swap]");if(!b)return;
+  const d=+b.dataset.swap,c=allowedIds().filter(i=>!S.week.includes(i));
+  if(!c.length){toast("No other dinners fit your Avoid list.");return;}
+  S.week[d]=c[Math.floor(Math.random()*c.length)];save();renderWeek();renderGroceries();renderTonight();});
+$("reshuffle").onclick=()=>{S.week=fillWeek();S.checked={};save();renderWeek();renderGroceries();renderTonight();toast("New week planned. Grocery list reset.");};
+
+/* ---------- groceries ---------- */
+function groceries(){
+  const map={};
+  S.week.forEach(id=>{const r=R[id];
+    r.i.forEach(([n,u,item,a])=>{const k=item+"|"+u;(map[k]=map[k]||{n:0,u,item,a}).n+=n;});
+    r.st.split(", ").filter(Boolean).forEach(item=>{map[item+"|S"]=map[item+"|S"]||{n:0,u:"",item,a:"S"};});
+  });
+  const out={};Object.keys(AISLES).forEach(a=>out[a]=[]);
+  Object.entries(map).forEach(([k,v])=>out[v.a].push(Object.assign({k},v)));
+  Object.values(out).forEach(l=>l.sort((x,y)=>x.item.localeCompare(y.item)));
+  return out;
+}
+const line=g=>g.n?`${qty(g.n,g.u)} ${nm(g.n,g.u,g.item)}`:cap(g.item);
+function renderGroceries(){
+  const g=groceries();let count=0;
+  $("glist").innerHTML=Object.keys(AISLES).filter(a=>g[a].length).map(a=>{
+    if(a!=="S")count+=g[a].length;
+    return `<div class="aisle"><h3>${AISLES[a]}</h3>${g[a].map((x,i)=>`<label for="g-${a}-${i}"><input type="checkbox" id="g-${a}-${i}" data-k="${x.k.replace(/"/g,"&quot;")}"${S.checked[x.k]?" checked":""}><span>${line(x)}</span></label>`).join("")}</div>`;}).join("");
+  $("gsum").textContent=`${count} things to buy for this week's 7 dinners, grouped by aisle. Check them off as you shop.`;
+}
+$("glist").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.checked)S.checked[k]=1;else delete S.checked[k];save();});
+$("uncheck").onclick=()=>{S.checked={};save();renderGroceries();};
+$("copy").onclick=()=>{
+  const g=groceries();
+  const text=Object.keys(AISLES).filter(a=>g[a].length).map(a=>AISLES[a].toUpperCase()+"\n"+g[a].map(x=>"- "+line(x)).join("\n")).join("\n\n");
+  try{navigator.clipboard.writeText(text).then(()=>toast("Grocery list copied."),()=>toast("Copy was blocked. Press and hold the list to select it."));}
+  catch(e){toast("Copy was blocked. Press and hold the list to select it.");}
+};
+
+/* ---------- all recipes ---------- */
+function renderAvoid(){
+  const ok=allowedIds().length;
+  $("a-count").textContent=`${ok} of ${R.length} dinners fit what you've set here.`;
+  const pr=$("a-presets");pr.textContent="";
+  Object.keys(RULES).forEach(k=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=RULES[k].label;
+    b.setAttribute("aria-pressed",S.avoid.includes(k));
+    b.onclick=()=>{S.avoid=S.avoid.includes(k)?S.avoid.filter(x=>x!==k):S.avoid.concat(k);avoidChanged();};pr.appendChild(b);});
+  const ws=$("a-words");ws.textContent="";
+  S.words.forEach(w=>{const b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed","true");
+    b.setAttribute("aria-label","Remove "+w);b.textContent=w+"  ×";
+    b.onclick=()=>{S.words=S.words.filter(x=>x!==w);avoidChanged();};ws.appendChild(b);});
+  $("a-hidden").innerHTML=S.hidden.length?S.hidden.map(id=>`<div class="hid"><span>${R[id].n}</span><button class="btn" type="button" data-unhide="${id}">Bring back</button></div>`).join("")
+    :`<p class="note">None yet. Use "Don't suggest this one again" on any recipe.</p>`;
+}
+function avoidChanged(){const n=fixWeek();save();refresh();
+  if(n)toast(`Swapped ${n} dinner${n>1?"s":""} on this week's plan that no longer fit.`);}
+$("a-form").addEventListener("submit",e=>{e.preventDefault();const inp=$("a-input");
+  inp.value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean).forEach(w=>{if(!S.words.includes(w))S.words.push(w);});
+  inp.value="";avoidChanged();});
+$("a-hidden").addEventListener("click",e=>{const b=e.target.closest("[data-unhide]");if(!b)return;
+  S.hidden=S.hidden.filter(x=>x!==+b.dataset.unhide);save();refresh();});
+$("q").addEventListener("input",renderAll);
+(async()=>{try{const d=await window.claude?.use?.("desktop");
+  if(d&&d.install&&await d.install.state()==="available"){const b=$("install");b.hidden=false;b.onclick=()=>{try{d.install.request();}catch(e){}};}}catch(e){}})();
+
+function renderAll(){
+  const q=$("q").value.trim().toLowerCase();
+  const ok=allowedIds(),list=ok.filter(id=>!q||(R[id].n+" "+R[id].p+" "+R[id].i.map(x=>x[2]).join(" ")).toLowerCase().includes(q));
+  $("allcount").textContent=`Showing ${list.length} of ${R.length}.`+(R.length-ok.length?` ${R.length-ok.length} are off because of your Avoid list.`:"");
+  $("all-list").innerHTML=list.map(id=>{const r=R[id];return `<details><summary><span class="dow">${String(id+1).padStart(2,"0")}</span><span class="nm">${r.n}</span><span class="min">${r.t} min</span></summary>
+    <div class="in">${tagRow(r)}${recipeBody(r)}<button class="btn" type="button" data-open="${id}">Open on the Tonight tab</button><button class="quiet" type="button" data-hide="${id}">Don't suggest this one again</button></div></details>`;}).join("");
+}
+$("all-list").addEventListener("click",e=>{const b=e.target.closest("[data-open]");if(!b)return;S.current=+b.dataset.open;save();renderTonight();location.hash="tonight";window.scrollTo(0,0);});
+
+/* ---------- views ---------- */
+const VIEWS=["tonight","week","groceries","recipes","avoid"];
+function route(){
+  const h=location.hash.slice(1),v=VIEWS.includes(h)?h:"tonight";
+  VIEWS.forEach(x=>{$("view-"+x).hidden=x!==v;});
+  document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
+}
+window.addEventListener("hashchange",route);
+
+if(!S.week)S.week=fillWeek();
+fixWeek();refresh();route();
+</script>
+</body>
+</html>
