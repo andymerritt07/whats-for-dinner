@@ -2,6 +2,16 @@
 
 A Mac app that plans family dinners, learns what your family doesn't like, and sends the shopping list to your Kroger cart.
 
+## Install or update
+
+Paste into Terminal (Applications > Utilities > Terminal):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/andymerritt07/whats-for-dinner/main/install.sh | bash
+```
+
+After that, What's for Dinner checks for new versions by itself and asks before updating.
+
 ## Build
 Needs only Apple's Command Line Tools (already installed).
 
